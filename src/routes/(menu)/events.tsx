@@ -1,34 +1,28 @@
 import { createFileRoute } from "@tanstack/react-router"
-import { useEffect, useMemo, useState } from "react"
-import { eventYear } from "#/components/events/event-date"
 import {
-	EventRow,
-	type EventStatus,
-} from "#/components/events/event-row"
-import { EventSearch } from "#/components/events/event-search"
-import {
-	EventsError,
-	EventsLoading,
-	PastEmpty,
-	SearchEmpty,
-	UpcomingEmpty,
-} from "#/components/events/event-states"
-import {
-	type EventsTab,
-	EventTabs,
-} from "#/components/events/event-tabs"
+	Calendar,
+	ExternalLink,
+	MapPin,
+	Search,
+} from "lucide-react"
+import { useMemo, useState } from "react"
+import { buttonVariants } from "#/components/ui/button"
+import { Card, CardContent } from "#/components/ui/card"
+import { Input } from "#/components/ui/input"
 import { LoadMore } from "#/components/ui/load-more"
 import { PageTitle } from "#/components/ui/page-title"
+import { Panel } from "#/components/ui/panel"
 import { useEvents } from "#/hooks/useEvents"
 import { PageLayout } from "#/layouts"
 import { seo } from "#/lib/seo"
+import { cn } from "#/lib/utils"
 import {
 	type EventsScope,
 	type EventType,
 	splitEvents,
 } from "#/services/events"
 
-/** Event rows rendered per scroll step; Past holds a decade of events. */
+/** Event cards rendered per scroll step; Past holds a decade of events. */
 const EVENTS_PAGE_SIZE = 20
 
 export const Route = createFileRoute("/(menu)/events")({
@@ -140,217 +134,191 @@ function RouteComponent() {
 		page.key === listKey ? page.count : EVENTS_PAGE_SIZE
 	const visibleEvents = events.slice(0, visibleCount)
 
-	// The past total is only known once the full history has loaded; keep it
-	// for the tab label after switching back to Upcoming.
-	const [pastTotal, setPastTotal] = useState<number>()
-	const pastLoaded =
-		activeTab === "past" && !isLoading && !isError
-	useEffect(() => {
-		if (pastLoaded) setPastTotal(past.length)
-	}, [pastLoaded, past.length])
-
-	// How many events each archive year holds, for the year headings.
-	const perYear = useMemo(() => {
-		const counts = new Map<string, number>()
-		for (const event of events) {
-			const year = eventYear(event)
-			counts.set(year, (counts.get(year) ?? 0) + 1)
-		}
-		return counts
-	}, [events])
-
-	const selectTab = (next: EventsTab) => {
-		if (next === activeTab) return
-		navigate({
-			search: (prev) => ({
-				...prev,
-				tab: next,
-				// clear search when going back to upcoming; keep it for past
-				q: next === "past" ? (prev.q ?? "") : "",
-			}),
-		})
-	}
-	// Searching always looks through the archive, so it switches to Past.
-	const setQuery = (value: string) =>
-		navigate({
-			search: (prev) => ({
-				...prev,
-				tab: "past",
-				q: value,
-			}),
-			replace: true,
-		})
-
-	const query = pastSearchQuery.trim()
-	const knownPast =
-		activeTab === "past" && pastLoaded
-			? past.length
-			: pastTotal
-
-	// Past reads as one block of rows per archive year; Upcoming is one block.
-	const groups = useMemo(() => {
-		if (activeTab === "upcoming")
-			return [{ year: null, events: visibleEvents }]
-		const out: Array<{
-			year: string
-			events: EventType[]
-		}> = []
-		for (const event of visibleEvents) {
-			const year = eventYear(event)
-			const last = out.at(-1)
-			if (last?.year === year) last.events.push(event)
-			else out.push({ year, events: [event] })
-		}
-		return out
-	}, [activeTab, visibleEvents])
-
-	const ready = !isLoading && !isError
-	const remaining = events.length - visibleCount
-
-	// The schedule is time-aware: whatever is on right now, and the next
-	// thing coming up, carry the accent. Rows only render in the browser
-	// (events load in an effect), so reading the clock here is safe.
-	const statusOf = useMemo(() => {
-		if (activeTab !== "upcoming") return () => null
-		const now = Date.now()
-		const next = upcoming.find(
-			(event) => Date.parse(event.StartDatetime) > now,
-		)
-		return (event: EventType): EventStatus =>
-			Date.parse(event.StartDatetime) <= now
-				? "now"
-				: event === next
-					? "next"
-					: null
-	}, [activeTab, upcoming])
-
 	return (
 		<PageLayout>
 			<PageTitle
 				title="Events"
-				subtitle="Workshops, talks, hackathons and socials: what's coming up next, and the archive of everything we've run."
-				meta={`${__EVENT_STATS__.total} events since ${__EVENT_STATS__.since}`}
+				subtitle="Discover upcoming events and explore our past activities."
 			/>
 
-			<section
-				aria-label={
-					activeTab === "upcoming"
-						? "Upcoming events"
-						: "Past events"
-				}
-				className="flex flex-col gap-8 md:gap-10"
-			>
-				<div className="flex flex-col gap-5 md:flex-row md:items-end md:justify-between md:gap-10 md:border-border md:border-b">
-					<EventTabs
-						active={activeTab}
-						counts={{
-							upcoming: ready ? upcoming.length : undefined,
-							past: knownPast,
-						}}
-						onSelect={selectTab}
-						className="max-md:border-border max-md:border-b"
-					/>
-					<EventSearch
-						value={pastSearchQuery}
-						onChange={setQuery}
-						className="md:w-[22rem] md:pb-4"
-					/>
-				</div>
+			{/* Tabs: a control, not a window, so the frame never lights up;
+			    only the tab under the pointer responds, and the selected one
+			    (the solid slab) stays as it is. */}
+			<div className="flex gap-1 rounded-md border-2 border-border bg-background/80 p-1">
+				<button
+					type="button"
+					onClick={() =>
+						navigate({
+							search: (prev) => ({
+								...prev,
+								tab: "upcoming",
+								// clear search when going back to upcoming
+								q: "",
+							}),
+						})
+					}
+					aria-pressed={activeTab === "upcoming"}
+					className={cn(
+						"flex-1 rounded px-5 py-3 font-medium text-sm outline-none transition-colors focus-visible:ring-3 focus-visible:ring-ring/50",
+						activeTab === "upcoming"
+							? "cursor-default bg-foreground text-background"
+							: "cursor-pointer text-muted-foreground hover:bg-muted hover:text-foreground",
+					)}
+				>
+					Upcoming
+				</button>
+				<button
+					type="button"
+					onClick={() =>
+						navigate({
+							search: (prev) => ({
+								...prev,
+								tab: "past",
+								// keep existing search text when switching to past
+								q: prev.q ?? "",
+							}),
+						})
+					}
+					aria-pressed={activeTab === "past"}
+					className={cn(
+						"flex-1 rounded px-5 py-3 font-medium text-sm outline-none transition-colors focus-visible:ring-3 focus-visible:ring-ring/50",
+						activeTab === "past"
+							? "cursor-default bg-foreground text-background"
+							: "cursor-pointer text-muted-foreground hover:bg-muted hover:text-foreground",
+					)}
+				>
+					Past
+				</button>
+			</div>
 
-				{isError ? (
-					<EventsError />
-				) : isLoading ? (
-					<EventsLoading />
-				) : events.length === 0 ? (
-					activeTab === "upcoming" ? (
-						<UpcomingEmpty
-							pastCount={pastTotal}
-							onShowPast={() => selectTab("past")}
-						/>
-					) : query ? (
-						<SearchEmpty
-							query={query}
-							onClear={() => setQuery("")}
-						/>
-					) : (
-						<PastEmpty />
-					)
-				) : (
-					<div>
-						<p
-							className="label pb-3 text-muted-foreground tabular-nums"
-							aria-live="polite"
-						>
-							{activeTab === "upcoming"
-								? `${events.length} upcoming ${events.length === 1 ? "event" : "events"} · times in Irish time`
-								: query
-									? `${events.length} ${events.length === 1 ? "match" : "matches"} for “${query}”`
-									: `${events.length} past events, newest first`}
-						</p>
-						<div className="flex flex-col gap-12 md:gap-16">
-							{groups.map((group) => (
-								<div key={group.year ?? "upcoming"}>
-									{group.year && (
-										<YearHead
-											year={group.year}
-											count={perYear.get(group.year) ?? 0}
-										/>
-									)}
-									<ul className="divide-y divide-border border-border border-y">
-										{group.events.map((event) => (
-											<EventRow
-												key={`${event.EventID}-${event.EventDetailsID}`}
-												event={event}
-												showYear={activeTab === "upcoming"}
-												status={statusOf(event)}
-											/>
-										))}
-									</ul>
-								</div>
-							))}
-						</div>
-					</div>
-				)}
-
-				{ready && remaining > 0 && (
-					<div className="flex flex-col items-center gap-3">
-						<LoadMore
-							key={`${listKey}:${visibleCount}`}
-							label={`Show ${Math.min(EVENTS_PAGE_SIZE, remaining)} more`}
-							onLoad={() =>
-								setPage({
-									key: listKey,
-									count: visibleCount + EVENTS_PAGE_SIZE,
+			{/* Search bar for past events only */}
+			{activeTab === "past" && (
+				<div>
+					<div className="relative">
+						<Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground peer-focus/search:text-foreground" />
+						<Input
+							type="search"
+							placeholder=" Search by title, location, time, date, and year ranges like 2023–2024"
+							value={pastSearchQuery}
+							onChange={(e) =>
+								navigate({
+									search: (prev) => ({
+										...prev,
+										tab: "past",
+										q: e.target.value,
+									}),
+									replace: true,
 								})
 							}
+							className="peer/search pl-9"
+							aria-label="Search past events by title, location, or time range"
 						/>
-						<span className="label text-muted-foreground tabular-nums">
-							{visibleEvents.length} of {events.length}{" "}
-							shown
-						</span>
 					</div>
+				</div>
+			)}
+
+			{/* Events list */}
+			<div className="space-y-4">
+				{isError ? (
+					<Panel className="p-8 text-center">
+						<p className="text-muted-foreground text-sm">
+							Events are temporarily unavailable.
+						</p>
+						<a
+							href="https://socs.universityofgalway.ie/calendar.php?ownerID=MzA="
+							target="_blank"
+							rel="noopener noreferrer"
+							className="mt-3 inline-flex items-center gap-1.5 text-accent text-sm underline underline-offset-4"
+						>
+							View the University Societies calendar
+							<ExternalLink className="size-4" />
+						</a>
+					</Panel>
+				) : isLoading ? (
+					<Panel className="p-8">
+						<p className="text-center text-muted-foreground text-sm">
+							Loading events…
+						</p>
+					</Panel>
+				) : events.length === 0 ? (
+					<Panel className="p-8">
+						<p className="text-center text-muted-foreground text-sm">
+							{activeTab === "upcoming"
+								? "No upcoming events at the moment. Check back soon."
+								: pastSearchQuery.trim()
+									? "No past events match your search."
+									: "No past events to display."}
+						</p>
+					</Panel>
+				) : (
+					visibleEvents.map((event: EventType) => (
+						<EventCard
+							key={`${event.EventID}-${event.EventDetailsID}`}
+							event={event}
+						/>
+					))
 				)}
-			</section>
+			</div>
+			{!isLoading &&
+				!isError &&
+				events.length > visibleCount && (
+					<LoadMore
+						key={`${listKey}:${visibleCount}`}
+						label={`Show more events (${events.length - visibleCount} left)`}
+						onLoad={() =>
+							setPage({
+								key: listKey,
+								count: visibleCount + EVENTS_PAGE_SIZE,
+							})
+						}
+					/>
+				)}
 		</PageLayout>
 	)
 }
 
-/** An archive year: a wide numeral over its rows, with how many it holds. */
-function YearHead({
-	year,
-	count,
-}: {
-	year: string
-	count: number
-}) {
+function EventCard({ event }: { event: EventType }) {
 	return (
-		<div className="flex items-baseline justify-between gap-4 pb-4">
-			<h2 className="heading-2 text-foreground-light tabular-nums">
-				{year}
-			</h2>
-			<span className="label text-muted-foreground tabular-nums">
-				{count} {count === 1 ? "event" : "events"}
-			</span>
-		</div>
+		<Card>
+			<CardContent className="border-border border-b-2 p-6">
+				<h3 className="heading-3 text-foreground">
+					{event.Title}
+				</h3>
+				<div className="mt-2 flex flex-wrap items-center gap-4 text-muted-foreground text-sm">
+					<span className="inline-flex items-center gap-1.5">
+						<Calendar className="size-4" />
+						{event.DatetimeFormatted}
+					</span>
+					{event.Location && (
+						<span className="inline-flex items-center gap-1.5">
+							<MapPin className="size-4" />
+							{event.Location}
+						</span>
+					)}
+				</div>
+			</CardContent>
+			{event.Description && (
+				<p className="whitespace-pre-line p-6 text-muted-foreground text-sm leading-relaxed">
+					{event.Description}
+				</p>
+			)}
+			<div className="border-border border-t-2 p-6">
+				<a
+					href={event.EventURL}
+					target="_blank"
+					rel="noopener noreferrer"
+					className={cn(
+						buttonVariants({
+							variant: "secondary",
+							size: "sm",
+						}),
+						"gap-2",
+					)}
+				>
+					View / Join event
+					<ExternalLink className="size-5" />
+				</a>
+			</div>
+		</Card>
 	)
 }

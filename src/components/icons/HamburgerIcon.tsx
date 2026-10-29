@@ -16,14 +16,14 @@ export function HamburgerMenuIcon({
 			viewBox="0 0 32 32"
 			fill="none"
 			xmlns="http://www.w3.org/2000/svg"
-			className="h-6! w-6! transition-transform duration-300"
+			className="h-9! w-9! transition-transform duration-300"
 			aria-label={isOpen ? "Close menu" : "Open menu"}
 		>
 			<title>{isOpen ? "Close menu" : "Open menu"}</title>
 			<path
 				d="M4 8 L28 8"
 				stroke="currentColor"
-				strokeWidth="1.5"
+				strokeWidth="2"
 				strokeLinecap="round"
 				style={{
 					transformOrigin: "16px 8px",
@@ -36,7 +36,7 @@ export function HamburgerMenuIcon({
 			<path
 				d="M4 16 L28 16"
 				stroke="currentColor"
-				strokeWidth="1.5"
+				strokeWidth="2"
 				strokeLinecap="round"
 				style={{
 					transformOrigin: "16px 16px",
@@ -47,7 +47,7 @@ export function HamburgerMenuIcon({
 			<path
 				d="M4 24 L28 24"
 				stroke="currentColor"
-				strokeWidth="1.5"
+				strokeWidth="2"
 				strokeLinecap="round"
 				style={{
 					transformOrigin: "16px 24px",

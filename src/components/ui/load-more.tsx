@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react"
+import { Button } from "#/components/ui/button"
 
 /**
  * Sentinel for progressively rendered lists: calls `onLoad` once the reader
@@ -44,13 +45,14 @@ export function LoadMore({
 	}, [])
 
 	return (
-		<button
+		<Button
 			ref={ref}
-			type="button"
+			variant="outline"
+			size="sm"
 			onClick={() => onLoadRef.current()}
-			className="inline-flex h-11 cursor-pointer items-center justify-center rounded-md border border-border px-5 font-semibold text-foreground-light text-sm outline-none transition-colors duration-200 hover:border-accent hover:text-accent focus-visible:ring-2 focus-visible:ring-ring max-sm:w-full"
+			className="self-center px-4"
 		>
 			{label}
-		</button>
+		</Button>
 	)
 }

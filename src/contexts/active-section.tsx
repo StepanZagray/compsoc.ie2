@@ -16,7 +16,6 @@ export type SectionId =
 	| "about-mission"
 	| "about-constitution"
 	| "stats"
-	| "upnext"
 	| "footer"
 	| "menu"
 

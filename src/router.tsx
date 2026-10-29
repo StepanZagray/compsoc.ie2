@@ -1,5 +1,4 @@
 import { createRouter as createTanStackRouter } from "@tanstack/react-router"
-import { workspaceOf } from "./constants/workspaces"
 import { routeTree } from "./routeTree.gen"
 
 export function getRouter() {
@@ -15,30 +14,7 @@ export function getRouter() {
 		scrollRestoration: true,
 		defaultPreload: "intent",
 		defaultPreloadStaleTime: 0,
-		// Pages are workspaces: navigation slides like a Hyprland workspace
-		// switch (see "Workspace switch" in styles.css).
-		defaultViewTransition: true,
 	})
-
-	// Slide toward the workspace being opened: a higher number comes in from
-	// the right, a lower one from the left.
-	if (typeof document !== "undefined") {
-		router.subscribe(
-			"onBeforeNavigate",
-			({ fromLocation, toLocation }) => {
-				if (!fromLocation) return
-				const from = workspaceOf(fromLocation.pathname)
-				const to = workspaceOf(toLocation.pathname)
-				// Same page (a tab or search change): no slide.
-				document.documentElement.dataset.wsDir =
-					fromLocation.pathname === toLocation.pathname
-						? "none"
-						: to < from
-							? "prev"
-							: "next"
-			},
-		)
-	}
 
 	return router
 }

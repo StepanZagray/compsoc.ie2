@@ -1,56 +1,22 @@
-import type { ReactNode } from "react"
-import { cn } from "#/lib/utils"
-
-/**
- * An inner page's heading, set like the front of a datasheet: a big wide
- * headline, a standfirst in plain prose, and optionally one mono line of real
- * data about the page (a count, a date, a place). A hairline closes it off.
- *
- * `accent`, `index` and `command` are accepted for older call sites and not
- * shown: inner pages have no prompt eyebrow.
- */
+/** Page heading: title + optional accent line and subtitle. */
 export function PageTitle({
 	title,
 	subtitle,
-	meta,
-	aside,
-	className,
 }: {
-	title: ReactNode
-	accent?: string
-	subtitle?: ReactNode
-	/** One short mono line of real data, e.g. "412 events since 2014". */
-	meta?: ReactNode
-	index?: string
-	command?: string
-	aside?: ReactNode
-	className?: string
+	title: string
+	subtitle?: string
 }) {
 	return (
-		<header
-			className={cn(
-				"border-border border-b pt-6 pb-8 md:pt-14 md:pb-12",
-				className,
-			)}
-		>
-			<h1 className="heading-1 max-w-[20ch] text-foreground-light">
+		<div className="w-full">
+			<h1 className="heading-1 mb-4">
 				{title}
+				<span className="mt-3 block h-0.5 w-16 rounded-full bg-accent" />
 			</h1>
-			{(subtitle || meta) && (
-				<div className="mt-5 flex flex-col gap-4 md:mt-8 md:flex-row md:items-end md:justify-between md:gap-10">
-					{subtitle && (
-						<p className="max-w-[60ch] text-lg text-muted-foreground leading-relaxed md:text-xl">
-							{subtitle}
-						</p>
-					)}
-					{meta && (
-						<p className="label shrink-0 text-muted-foreground tabular-nums md:pb-1 md:text-right">
-							{meta}
-						</p>
-					)}
-				</div>
+			{subtitle && (
+				<p className="mt-2 text-muted-foreground text-sm leading-6">
+					{subtitle}
+				</p>
 			)}
-			{aside && <div className="mt-6">{aside}</div>}
-		</header>
+		</div>
 	)
 }

@@ -1,16 +1,25 @@
 import { createFileRoute } from "@tanstack/react-router"
+import { Globe, Link as LucideLink } from "lucide-react"
 import { useState } from "react"
-import { LoadNextYear } from "#/components/committee/LoadNextYear"
-import { YearFilter } from "#/components/committee/YearFilter"
-import { YearGroup } from "#/components/committee/YearGroup"
-import { fullYear } from "#/components/committee/year"
+import { GithubIcon } from "#/components/icons/GithubIcon"
+import { LinkedinIcon } from "#/components/icons/LinkedinIcon"
+import {
+	Button,
+	buttonVariants,
+} from "#/components/ui/button"
+import { Card, CardContent } from "#/components/ui/card"
+import { LoadMore } from "#/components/ui/load-more"
 import { PageTitle } from "#/components/ui/page-title"
 import { PageLayout } from "#/layouts"
 import { seo } from "#/lib/seo"
+import { cn } from "#/lib/utils"
 import {
 	CommitteeYears,
+	DefaultBio,
 	DefaultPhoto,
+	type Person,
 } from "#/services/committee"
+import { resolvePhoto } from "#/services/committee-photos"
 
 export const Route = createFileRoute("/(menu)/committee")({
 	component: CommitteePage,
@@ -58,34 +67,162 @@ function CommitteePage() {
 		<PageLayout>
 			<PageTitle
 				title="Committee"
-				subtitle="The students who run CompSoc: the sitting committee, and the ones who kept the lights on before them."
-				meta={`${CommitteeYears.length} committee years listed, ${fullYear(CommitteeYears[CommitteeYears.length - 1].year)} to ${fullYear(CommitteeYears[0].year)}`}
+				subtitle="Meet the CompSoc committee members from recent years."
 			/>
-			<YearFilter
-				years={years}
-				selected={selectedYear}
-				onSelectAll={showAll}
-				onSelect={setSelectedYear}
-			/>
-			{visibleYears.map((year) => (
-				<YearGroup
-					key={year.year}
-					year={year}
-					current={year.year === years[0]}
-					defaultPhoto={year.default_photo || DefaultPhoto}
-				/>
-			))}
-			{nextYear && (
-				<LoadNextYear
-					key={nextYear.year}
-					label={`Committee ${fullYear(nextYear.year)}`}
-					onLoad={() =>
-						setRenderedYears((count) =>
-							Math.max(count, renderedYears + 1),
-						)
+			<div className="flex flex-wrap gap-2">
+				<Button
+					variant={
+						selectedYear === null ? "default" : "outline"
 					}
-				/>
-			)}
+					size="sm"
+					data-active={
+						selectedYear === null ? true : undefined
+					}
+					onClick={showAll}
+					className="px-3"
+				>
+					All
+				</Button>
+				{years.map((year) => (
+					<Button
+						key={year}
+						variant={
+							selectedYear === year ? "default" : "outline"
+						}
+						size="sm"
+						data-active={selectedYear === year || undefined}
+						onClick={() => setSelectedYear(year)}
+						className="px-3"
+					>
+						{year}
+					</Button>
+				))}
+			</div>
+			<div className="flex flex-col gap-4">
+				{visibleYears.map((year) => (
+					<div
+						key={year.year}
+						className="flex flex-col gap-4"
+					>
+						<h2 className="heading-2 text-foreground">
+							Committee {year.year}
+						</h2>
+						<div
+							className="columns-1 sm:columns-2 md:columns-3"
+							style={{ columnGap: "1rem" }}
+						>
+							{year.committee?.map((person) => (
+								<CommitteeCard
+									key={person.name}
+									person={person}
+									defaultBio={
+										year.default_bio || DefaultBio
+									}
+									defaultPhoto={
+										year.default_photo || DefaultPhoto
+									}
+								/>
+							))}
+						</div>
+					</div>
+				))}
+				{nextYear && (
+					<LoadMore
+						key={nextYear.year}
+						label={`Show committee ${nextYear.year}`}
+						onLoad={() =>
+							setRenderedYears((count) =>
+								Math.max(count, renderedYears + 1),
+							)
+						}
+					/>
+				)}
+			</div>
 		</PageLayout>
+	)
+}
+
+function getIcon(icon: string) {
+	const normalized = icon
+		.toLowerCase()
+		.replace(/^bx bxl?-/, "")
+	if (normalized.includes("github")) return GithubIcon
+	if (normalized.includes("linkedin")) return LinkedinIcon
+	if (
+		normalized.includes("link") ||
+		normalized.includes("website")
+	)
+		return LucideLink
+	if (normalized.includes("globe")) return Globe
+	return LucideLink
+}
+
+function CommitteeCard({
+	person,
+	defaultBio,
+	defaultPhoto,
+}: {
+	person: Person
+	defaultBio: string
+	defaultPhoto: string
+}) {
+	const photo = resolvePhoto(
+		person.photo?.trim() ? person.photo : defaultPhoto,
+	)
+	const bio = person.bio?.trim() ? person.bio : defaultBio
+	return (
+		// One 24px rhythm: content padding alone sets the space above the photo
+		// and between the bio and the rule; the social row mirrors it below.
+		<Card className="mb-4 flex break-inside-avoid flex-col items-center gap-0 py-0 text-center">
+			<CardContent className="flex flex-col items-center p-6">
+				<img
+					src={photo}
+					alt={person.name}
+					width={112}
+					height={112}
+					className="mb-3 size-24 rounded-full border-2 border-border object-cover transition-colors duration-300 group-hover/card:border-foreground/30 md:size-28"
+					loading="lazy"
+					decoding="async"
+				/>
+				<h3 className="heading-3 text-foreground">
+					{person.name}
+				</h3>
+				<p className="mb-3 text-muted-foreground text-sm">
+					{person.position}
+				</p>
+				<p className="text-muted-foreground text-sm leading-6">
+					{bio}
+				</p>
+			</CardContent>
+			{person.social_links &&
+				person.social_links.length > 0 && (
+					<div className="mb-6 flex flex-wrap justify-center gap-2">
+						{person.social_links.map((link) => {
+							const icon = Object.keys(link)[0]
+							const url = link[icon]
+							const IconComponent = getIcon(icon)
+							return (
+								<a
+									key={`${icon}-${url}`}
+									href={url}
+									target="_blank"
+									rel="noopener noreferrer"
+									title={icon}
+									aria-label={icon}
+									className={cn(
+										buttonVariants({
+											variant: "outline",
+											size: "sm",
+										}),
+										"rounded-full",
+									)}
+								>
+									<IconComponent className="size-5" />
+								</a>
+							)
+						})}
+					</div>
+				)}
+		</Card>
 	)
 }

@@ -113,22 +113,8 @@ export const Route = createRootRoute({
 				rel: "stylesheet",
 				href: appCss,
 			},
-			// Body and display text is Geist, labels are JetBrains Mono. Without
-			// a preload the browser only discovers them after the stylesheet.
-			{
-				rel: "preload",
-				href: "/fonts/geist/geist-latin-wght-normal.woff2",
-				as: "font",
-				type: "font/woff2",
-				crossOrigin: "anonymous",
-			},
-			{
-				rel: "preload",
-				href: "/fonts/archivo/archivo-latin-wdth-normal.woff2",
-				as: "font",
-				type: "font/woff2",
-				crossOrigin: "anonymous",
-			},
+			// All body text is JetBrains Mono. Without a preload the browser only
+			// discovers the file after parsing the stylesheet.
 			{
 				rel: "preload",
 				href: "/fonts/jetbrains-mono/jetbrains-mono-v24-latin-variable.woff2",
@@ -186,7 +172,7 @@ function RootDocument({
 						currentPath={currentPath}
 						isDesktop={isDesktop}
 					/>
-					<div className="flex min-h-svh w-full flex-col pt-[calc(var(--gap-out)*2+var(--bar-h))]">
+					<div className="flex min-h-screen w-screen flex-col items-center justify-between pt-16">
 						{children}
 						<Footer currentPath={currentPath} />
 					</div>

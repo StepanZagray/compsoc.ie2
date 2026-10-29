@@ -1,7 +1,7 @@
 import type { ReactNode } from "react"
 import { cn } from "#/lib/utils"
 
-/** An inner page: one readable column with the site's side padding. */
+/** Wrapper for page content: clears nav (h-16), consistent background and spacing. */
 export function PageLayout({
 	children,
 	className,
@@ -10,13 +10,13 @@ export function PageLayout({
 	className?: string
 }) {
 	return (
-		<main
+		<div
 			className={cn(
-				"mx-auto flex w-full max-w-6xl flex-col gap-10 px-4 pb-16 text-foreground md:gap-14 md:px-8 md:pb-24",
+				"flex w-full max-w-6xl flex-col gap-4 bg-background px-4 pt-8 pb-4 text-foreground",
 				className,
 			)}
 		>
 			{children}
-		</main>
+		</div>
 	)
 }

@@ -1,26 +1,32 @@
 import { Link } from "@tanstack/react-router"
-import { Menu, X } from "lucide-react"
-import { useEffect, useRef, useState } from "react"
-import { CompSocLogo } from "#/components/icons"
 import {
-	WORKSPACES,
-	workspaceOf,
-} from "#/constants/workspaces"
+	type CSSProperties,
+	useEffect,
+	useRef,
+	useState,
+} from "react"
+import {
+	CompSocLogo,
+	HamburgerMenuIcon,
+} from "#/components/icons"
+import { sectionActiveBorderColor } from "#/constants/section-variants"
 import { useActiveSection } from "#/contexts/active-section"
 import { cn } from "#/lib/utils"
+import { Button } from "./button"
 
-export const JOIN_URL =
-	"https://socs.universityofgalway.ie/societies/compsoc"
+const mainMenuItems = [
+	{ text: "Home", link: "/" },
+	{ text: "Events", link: "/events" },
+	{ text: "Account", link: "/account" },
+	{ text: "Committee", link: "/committee" },
+	{ text: "Contact us", link: "/contact" },
+]
 
-/**
- * The bar: one floating strip. The CompSoc lockup, the pages by name, and
- * Join. Below md the pages fold into a menu button that drops a panel of
- * large, labelled rows under the bar.
- */
 function NavigationMenuComponent({
+	isDesktop,
 	currentPath,
 }: {
-	isDesktop?: boolean
+	isDesktop: boolean
 	currentPath: string
 }) {
 	const {
@@ -28,153 +34,195 @@ function NavigationMenuComponent({
 		setMenuHovered,
 		setTapOverride,
 	} = useActiveSection()
+	const menuActive = activeSectionId === "menu"
 
-	// On the home page the logo lives in the hero and flies up into the bar
-	// as the hero scrolls away (useLogoFlight, run by the hero).
+	// On the home page the logo lives in the hero and flies up into the bar as
+	// the hero scrolls away (useLogoFlight, run by the hero). `heroTop` drives
+	// the CSS state before hydration and under reduced motion (null: before the first scroll
+	// measurement, when a home page load is always at the hero).
 	const heroTop =
 		currentPath === "/" &&
 		(activeSectionId === "hero" || activeSectionId === null)
 
-	const current = workspaceOf(currentPath)
-	const [open, setOpen] = useState(false)
+	const [isFullscreenMenuOpen, setisFullscreenMenuOpen] =
+		useState(false)
+
+	// Close mobile overlay when resizing to desktop
+	useEffect(() => {
+		if (isDesktop) setisFullscreenMenuOpen(false)
+	}, [isDesktop])
+
 	const toggleRef = useRef<HTMLButtonElement>(null)
-	const panelRef = useRef<HTMLDivElement>(null)
+	const menuRef = useRef<HTMLDivElement>(null)
+	const open = isFullscreenMenuOpen
 
-	// Close on navigation.
-	// biome-ignore lint/correctness/useExhaustiveDependencies: close whenever the page changes
-	useEffect(() => setOpen(false), [currentPath])
-
-	// While open: Escape closes and returns focus to the button; a tap
-	// outside closes.
+	// While open: Escape closes, Tab stays within the toggle and the menu
+	// links, and the page behind doesn't scroll.
 	useEffect(() => {
 		if (!open) return
-		panelRef.current
-			?.querySelector<HTMLElement>("a")
-			?.focus()
-		const onKey = (event: KeyboardEvent) => {
-			if (event.key !== "Escape") return
-			setOpen(false)
-			toggleRef.current?.focus()
-		}
-		const onDown = (event: PointerEvent) => {
-			const target = event.target as Node
-			if (
-				!panelRef.current?.contains(target) &&
-				!toggleRef.current?.contains(target)
+		const menu = menuRef.current
+		const toggle = toggleRef.current
+		if (!menu || !toggle) return
+
+		const links = () =>
+			Array.from(
+				menu.querySelectorAll<HTMLElement>("a[href]"),
 			)
-				setOpen(false)
+		links()[0]?.focus()
+
+		const onKeyDown = (event: KeyboardEvent) => {
+			if (event.key === "Escape") {
+				setisFullscreenMenuOpen(false)
+				toggle.focus()
+				return
+			}
+			if (event.key !== "Tab") return
+			const order = [toggle, ...links()]
+			const at = order.indexOf(
+				document.activeElement as HTMLElement,
+			)
+			const next = event.shiftKey
+				? (at - 1 + order.length) % order.length
+				: (at + 1) % order.length
+			event.preventDefault()
+			order[at === -1 ? 0 : next].focus()
 		}
-		document.addEventListener("keydown", onKey)
-		document.addEventListener("pointerdown", onDown)
+		document.addEventListener("keydown", onKeyDown)
+		const root = document.documentElement
+		const overflow = root.style.overflow
+		root.style.overflow = "hidden"
 		return () => {
-			document.removeEventListener("keydown", onKey)
-			document.removeEventListener("pointerdown", onDown)
+			document.removeEventListener("keydown", onKeyDown)
+			root.style.overflow = overflow
 		}
 	}, [open])
 
 	return (
 		// biome-ignore lint/a11y/noStaticElementInteractions: hover only for active-section state
-		<header
-			className="bar fixed inset-x-(--gap-out) top-(--gap-out) z-1000"
+		<div
+			className="intro-bar fixed top-0 left-0 z-1000 flex h-16 w-screen items-center justify-between border-border border-b-2 bg-background px-4 transition-[border-color] duration-300"
 			onMouseEnter={() => setMenuHovered(true)}
 			onMouseLeave={() => setMenuHovered(false)}
 			onTouchEnd={() => setTapOverride("menu")}
+			style={{
+				borderBottomColor: menuActive
+					? sectionActiveBorderColor
+					: undefined,
+			}}
 		>
-			<div className="flex h-(--bar-h) items-center justify-between gap-3 rounded-(--radius) border-2 border-border bg-background/90 pr-1.5 pl-3 shadow-[0_2px_20px_rgb(0_0_0/0.25)] backdrop-blur-md">
-				<Link
-					to="/"
-					aria-label="CompSoc home"
-					data-hero-top={heroTop || undefined}
-					className="nav-logo flex h-full items-center rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
-				>
-					<CompSocLogo />
-				</Link>
+			<Link
+				to="/"
+				aria-label="Home"
+				data-hero-top={heroTop || undefined}
+				className="nav-logo flex h-full items-center rounded-md focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+			>
+				<CompSocLogo />
+			</Link>
 
-				<nav aria-label="Main" className="hidden md:block">
-					<ul className="flex items-center gap-1">
-						{WORKSPACES.map((ws) => {
-							const active = ws.n === current
-							return (
-								<li key={ws.link}>
-									<Link
-										to={ws.link}
-										aria-current={
-											active ? "page" : undefined
-										}
-										className={cn(
-											"flex h-8 items-center rounded-[calc(var(--radius)-4px)] px-3 text-sm outline-none transition-colors duration-300",
-											"focus-visible:ring-2 focus-visible:ring-ring",
-											active
-												? "bg-muted font-medium text-foreground-light"
-												: "text-muted-foreground hover:text-foreground-light",
-										)}
-									>
-										{ws.name}
-									</Link>
-								</li>
-							)
-						})}
+			{/* Desktop Navigation Menu — visible from md up via CSS only (no flicker on load) */}
+			<div className="hidden md:flex">
+				<nav
+					data-slot="navigation-menu"
+					className="group/navigation-menu relative flex max-w-max flex-1 items-center justify-center"
+				>
+					<ul
+						data-slot="navigation-menu-list"
+						className="group flex flex-1 list-none items-center justify-center gap-0"
+					>
+						{mainMenuItems.map((item) => (
+							<li
+								key={item.link}
+								data-slot="navigation-menu-item"
+								className="relative flex items-stretch"
+							>
+								<Link
+									to={item.link}
+									data-slot="navigation-menu-link"
+									data-active={
+										currentPath === item.link
+											? "true"
+											: undefined
+									}
+									className={cn(
+										"flex h-full w-30 items-center justify-center gap-1.5 p-2 text-muted-foreground text-sm outline-none transition-colors duration-300 [&_svg:not([class*='size-'])]:size-4",
+										// Current page: bright, like a focused window's text. Under
+										// the pointer: the accent, like every other link on the site.
+										"data-[active=true]:text-foreground-light",
+										"hover:text-accent focus-visible:text-accent",
+									)}
+								>
+									{item.text}
+								</Link>
+							</li>
+						))}
 					</ul>
 				</nav>
-
-				<div className="flex items-center gap-1.5">
-					<a
-						href={JOIN_URL}
-						target="_blank"
-						rel="noopener noreferrer"
-						className="flex h-8 items-center rounded-[calc(var(--radius)-4px)] bg-accent px-3 font-semibold text-background text-sm outline-none transition-colors duration-300 hover:bg-border-accent focus-visible:ring-2 focus-visible:ring-ring"
-					>
-						Join
-					</a>
-					<button
-						ref={toggleRef}
-						type="button"
-						aria-expanded={open}
-						aria-controls="mobile-menu"
-						aria-label={open ? "Close menu" : "Open menu"}
-						onClick={() => setOpen((o) => !o)}
-						className="flex size-10 items-center justify-center rounded-[calc(var(--radius)-4px)] text-foreground-light outline-none focus-visible:ring-2 focus-visible:ring-ring md:hidden"
-					>
-						{open ? (
-							<X className="size-5" aria-hidden />
-						) : (
-							<Menu className="size-5" aria-hidden />
-						)}
-					</button>
-				</div>
 			</div>
-
-			{/* Phones: the pages as a panel under the bar, one big row each. */}
+			{/* Mobile hamburger — visible below md via CSS only */}
+			<div className="z-9999 aspect-square h-16 shrink-0 md:hidden">
+				<Button
+					ref={toggleRef}
+					variant="transperent"
+					aria-expanded={open}
+					aria-controls="mobile-menu"
+					onClick={() => setisFullscreenMenuOpen(!open)}
+					className="relative flex h-full w-full shrink-0 items-center justify-center"
+				>
+					<HamburgerMenuIcon isOpen={open} />
+				</Button>
+			</div>
+			{/* Mobile menu: fullscreen over the whole page, bar included (the close
+			    button stays on top), laid out like a terminal prompt. Always mounted so it can
+			    animate out as well as in; `inert` takes it out of focus and the
+			    a11y tree while closed. md:hidden so it never shows on desktop. */}
 			<div
-				ref={panelRef}
+				ref={menuRef}
 				id="mobile-menu"
 				data-open={open || undefined}
 				inert={!open}
-				className="mobile-menu mt-(--gap-in) rounded-(--radius) border-2 border-border bg-background/95 p-1.5 shadow-[0_2px_20px_rgb(0_0_0/0.35)] backdrop-blur-md md:hidden"
+				className="mobile-menu absolute top-0 left-0 z-30 flex h-dvh w-screen bg-background md:hidden"
 			>
-				<nav aria-label="Main">
-					<ul>
-						{WORKSPACES.map((ws) => {
-							const active = ws.n === current
+				<nav
+					data-slot="navigation-menu"
+					aria-label="Main"
+					className="flex w-full flex-col items-center justify-center"
+				>
+					<ul className="flex list-none flex-col gap-2">
+						{mainMenuItems.map((item, i) => {
+							const current = currentPath === item.link
 							return (
-								<li key={ws.link}>
+								<li
+									key={item.link}
+									className="mobile-menu-item"
+									style={{ "--i": i } as CSSProperties}
+								>
 									<Link
-										to={ws.link}
+										to={item.link}
+										onClick={() =>
+											setisFullscreenMenuOpen(false)
+										}
 										aria-current={
-											active ? "page" : undefined
+											current ? "page" : undefined
 										}
 										className={cn(
-											"flex h-12 items-center justify-between rounded-[calc(var(--radius)-4px)] px-3 text-base outline-none",
-											"focus-visible:ring-2 focus-visible:ring-ring",
-											active
-												? "bg-muted font-medium text-foreground-light"
-												: "text-foreground",
+											// As large as 2.25rem, but never wider than the screen: no wrapping.
+											"relative flex items-center whitespace-nowrap rounded-sm py-1 font-bold text-[min(2.25rem,9vw)] leading-tight outline-none transition-colors",
+											"focus-visible:ring-3 focus-visible:ring-ring/50",
+											current
+												? "text-foreground"
+												: "text-muted-foreground hover:text-foreground focus-visible:text-foreground",
 										)}
 									>
-										{ws.name}
-										{active && (
-											<span className="size-1.5 rounded-full bg-accent" />
-										)}
+										<span
+											className={cn(
+												"absolute right-full mr-3 text-accent",
+												!current && "invisible",
+											)}
+											aria-hidden
+										>
+											❯
+										</span>
+										{item.text}
 									</Link>
 								</li>
 							)
@@ -182,7 +230,7 @@ function NavigationMenuComponent({
 					</ul>
 				</nav>
 			</div>
-		</header>
+		</div>
 	)
 }
 

@@ -1,9 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router"
 import AboutSection from "#/components/sections/Home/AboutSection"
-import ArchiveSection from "#/components/sections/Home/ArchiveSection"
 import HeroSection from "#/components/sections/Home/HeroSection"
 import InfographicSection from "#/components/sections/Home/InfographicSection"
-import MembershipSection from "#/components/sections/Home/MembershipSection"
+import { sectionVariants } from "#/constants/section-variants"
 import { DEFAULT_TITLE, seo } from "#/lib/seo"
 
 export const Route = createFileRoute("/")({
@@ -17,12 +16,22 @@ export const Route = createFileRoute("/")({
 
 function HomePage() {
 	return (
-		<main className="flex w-full flex-col text-foreground">
-			<HeroSection />
-			<ArchiveSection />
-			<MembershipSection />
-			<AboutSection />
-			<InfographicSection />
-		</main>
+		<div className="flex min-h-screen flex-col items-center bg-background text-foreground">
+			<HeroSection
+				activeVariant={sectionVariants.active}
+				inactiveVariant={sectionVariants.inactive}
+				transition={sectionVariants.transition}
+			/>
+			<AboutSection
+				activeVariant={sectionVariants.active}
+				inactiveVariant={sectionVariants.inactive}
+				transition={sectionVariants.transition}
+			/>
+			<InfographicSection
+				activeVariant={sectionVariants.active}
+				inactiveVariant={sectionVariants.inactive}
+				transition={sectionVariants.transition}
+			/>
+		</div>
 	)
 }
