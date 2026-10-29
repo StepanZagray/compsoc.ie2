@@ -1,8 +1,17 @@
 # Design language
 
-The site is a **riced Hyprland desktop** (NixOS flavour) running on CompSoc's
-machine, with the campus as the wallpaper. Every block of content is a tiled
-window; the nav is the bar; each page is a workspace. Restraint is what makes a
+The site is a clean, readable dark site with a **few** Linux/tech nods. The
+one place it goes all in is the home hero: a riced Hyprland desktop (tiled
+windows on the campus wallpaper: fastfetch, a calendar, btop). Everything else
+is ordinary sections — headings, prose, lists, a few cards — with the shell
+flavour kept to small touches: a prompt line over a page or section heading,
+mono metadata, the odd terminal block where it carries real content (the
+account request fields, the 404). **Not everything is a tile.**
+
+Navigation must be obvious: the bar shows pages by name; on phones a menu
+button opens a panel of large rows. Every tap target is at least 44px.
+
+In the hero, restraint is what makes a
 rice look good: one gap, one border width, one radius, one accent, short eased
 motion. Follow these values exactly; anything not listed here is a review item.
 
@@ -40,14 +49,14 @@ coloured.
 
 - `Window` (`src/components/ui/window.tsx`): the tile. Props: `title` (shown in the bar when focused, like a window title), `as`, `className`. Focus follows the mouse (pointer devices) or the screen centre (touch), handled globally by `WindowFocus`.
 - Terminal content: a prompt line `~ ❯ command` (`Prompt`), then output.
-- `PageTitle` renders a header window: prompt + `h1` + standfirst. `SectionHead` renders an in-window prompt line.
-- Lists are terminal-ish rows inside windows; no cards inside windows.
+- `PageTitle`: small prompt line + `h1` + standfirst (no window). `SectionHead`: optional prompt + `h2`.
+- Lists are rows separated by `border-border` lines; mono for dates/metadata, Geist for titles.
 - Primary action: solid accent button with `--radius-md`; secondary: bordered. No pills, no arrow badges on everything.
 
 ## Layout
 
-- Pages are workspaces: `PageLayout` lays windows out in a CSS grid with `--gap-in` between and `--gap-out` around, under the floating bar.
-- Desktop uses dwindle-like splits (a big window and a stacked column); phones stack windows full width.
+- Inner pages: `PageLayout` (max-w-6xl column, px-4/md:px-8). Sections separated by space; cards (`border-2 border-border rounded-(--radius) bg-card`) only where grouping helps.
+- Only the home hero uses `Window` tiles and the wallpaper.
 
 ## Motion
 

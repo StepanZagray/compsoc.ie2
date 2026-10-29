@@ -1,6 +1,6 @@
 import { Link } from "@tanstack/react-router"
-import { Clock } from "lucide-react"
-import { useEffect, useState } from "react"
+import { Menu, X } from "lucide-react"
+import { useEffect, useRef, useState } from "react"
 import { CompSocLogo } from "#/components/icons"
 import {
 	WORKSPACES,
@@ -8,36 +8,14 @@ import {
 } from "#/constants/workspaces"
 import { useActiveSection } from "#/contexts/active-section"
 import { cn } from "#/lib/utils"
-import { LocalTime } from "./local-time"
-import { WINDOW_FOCUS_EVENT } from "./window-focus"
 
 export const JOIN_URL =
 	"https://socs.universityofgalway.ie/societies/compsoc"
 
-/** One group of the bar, floating on the wallpaper like a waybar module. */
-function Module({
-	className,
-	children,
-}: {
-	className?: string
-	children: React.ReactNode
-}) {
-	return (
-		<div
-			className={cn(
-				"flex h-full items-center rounded-(--radius) border-2 border-border bg-background/88 px-1.5 shadow-[0_2px_20px_rgb(0_0_0/0.25)] backdrop-blur-md",
-				className,
-			)}
-		>
-			{children}
-		</div>
-	)
-}
-
 /**
- * The bar: a floating waybar. Left, the CompSoc lockup (the launcher) and the
- * workspaces, one per page, the current one showing its name. Middle, the
- * focused window's title. Right, the time in Galway and Join.
+ * The bar: one floating strip. The CompSoc lockup, the pages by name, and
+ * Join. Below md the pages fold into a menu button that drops a panel of
+ * large, labelled rows under the bar.
  */
 function NavigationMenuComponent({
 	currentPath,
@@ -58,106 +36,151 @@ function NavigationMenuComponent({
 		(activeSectionId === "hero" || activeSectionId === null)
 
 	const current = workspaceOf(currentPath)
+	const [open, setOpen] = useState(false)
+	const toggleRef = useRef<HTMLButtonElement>(null)
+	const panelRef = useRef<HTMLDivElement>(null)
 
-	const [title, setTitle] = useState("")
+	// Close on navigation.
+	// biome-ignore lint/correctness/useExhaustiveDependencies: close whenever the page changes
+	useEffect(() => setOpen(false), [currentPath])
+
+	// While open: Escape closes and returns focus to the button; a tap
+	// outside closes.
 	useEffect(() => {
-		const onFocus = (event: Event) =>
-			setTitle((event as CustomEvent<string>).detail)
-		window.addEventListener(WINDOW_FOCUS_EVENT, onFocus)
-		return () =>
-			window.removeEventListener(
-				WINDOW_FOCUS_EVENT,
-				onFocus,
+		if (!open) return
+		panelRef.current
+			?.querySelector<HTMLElement>("a")
+			?.focus()
+		const onKey = (event: KeyboardEvent) => {
+			if (event.key !== "Escape") return
+			setOpen(false)
+			toggleRef.current?.focus()
+		}
+		const onDown = (event: PointerEvent) => {
+			const target = event.target as Node
+			if (
+				!panelRef.current?.contains(target) &&
+				!toggleRef.current?.contains(target)
 			)
-	}, [])
+				setOpen(false)
+		}
+		document.addEventListener("keydown", onKey)
+		document.addEventListener("pointerdown", onDown)
+		return () => {
+			document.removeEventListener("keydown", onKey)
+			document.removeEventListener("pointerdown", onDown)
+		}
+	}, [open])
 
 	return (
 		// biome-ignore lint/a11y/noStaticElementInteractions: hover only for active-section state
 		<header
-			className="intro-bar bar fixed inset-x-(--gap-out) top-(--gap-out) z-1000 flex h-(--bar-h) items-stretch justify-between gap-(--gap-in) font-mono text-[0.8125rem]"
+			className="intro-bar bar fixed inset-x-(--gap-out) top-(--gap-out) z-1000"
 			onMouseEnter={() => setMenuHovered(true)}
 			onMouseLeave={() => setMenuHovered(false)}
 			onTouchEnd={() => setTapOverride("menu")}
 		>
-			<div className="flex min-w-0 items-stretch gap-(--gap-in)">
-				<Module className="px-2.5">
-					<Link
-						to="/"
-						aria-label="CompSoc home"
-						data-hero-top={heroTop || undefined}
-						className="nav-logo flex h-full items-center rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
-					>
-						<CompSocLogo />
-					</Link>
-				</Module>
+			<div className="flex h-(--bar-h) items-center justify-between gap-3 rounded-(--radius) border-2 border-border bg-background/90 pr-1.5 pl-3 shadow-[0_2px_20px_rgb(0_0_0/0.25)] backdrop-blur-md">
+				<Link
+					to="/"
+					aria-label="CompSoc home"
+					data-hero-top={heroTop || undefined}
+					className="nav-logo flex h-full items-center rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
+				>
+					<CompSocLogo />
+				</Link>
 
-				<Module>
-					<nav aria-label="Workspaces">
-						<ul className="flex items-center gap-0.5">
-							{WORKSPACES.map((ws) => {
-								const active = ws.n === current
-								return (
-									<li key={ws.link}>
-										<Link
-											to={ws.link}
-											aria-current={
-												active ? "page" : undefined
-											}
-											aria-label={`${ws.n}: ${ws.name}`}
-											className={cn(
-												"flex h-7 min-w-7 items-center justify-center gap-1.5 rounded-[calc(var(--radius)-4px)] px-2 outline-none transition-colors duration-300",
-												"focus-visible:ring-2 focus-visible:ring-ring",
-												active
-													? "bg-accent font-semibold text-background"
-													: "text-muted-foreground hover:bg-muted hover:text-foreground",
-											)}
-										>
-											<span>{ws.n}</span>
-											<span
-												className={cn(
-													active
-														? "inline"
-														: "hidden lg:inline",
-												)}
-											>
-												{ws.name.toLowerCase()}
-											</span>
-										</Link>
-									</li>
-								)
-							})}
-						</ul>
-					</nav>
-				</Module>
+				<nav aria-label="Main" className="hidden md:block">
+					<ul className="flex items-center gap-1">
+						{WORKSPACES.map((ws) => {
+							const active = ws.n === current
+							return (
+								<li key={ws.link}>
+									<Link
+										to={ws.link}
+										aria-current={
+											active ? "page" : undefined
+										}
+										className={cn(
+											"flex h-8 items-center rounded-[calc(var(--radius)-4px)] px-3 text-sm outline-none transition-colors duration-300",
+											"focus-visible:ring-2 focus-visible:ring-ring",
+											active
+												? "bg-muted font-medium text-foreground-light"
+												: "text-muted-foreground hover:text-foreground-light",
+										)}
+									>
+										{ws.name}
+									</Link>
+								</li>
+							)
+						})}
+					</ul>
+				</nav>
+
+				<div className="flex items-center gap-1.5">
+					<a
+						href={JOIN_URL}
+						target="_blank"
+						rel="noopener noreferrer"
+						className="flex h-8 items-center rounded-[calc(var(--radius)-4px)] bg-accent px-3 font-semibold text-background text-sm outline-none transition-colors duration-300 hover:bg-border-accent focus-visible:ring-2 focus-visible:ring-ring"
+					>
+						Join
+					</a>
+					<button
+						ref={toggleRef}
+						type="button"
+						aria-expanded={open}
+						aria-controls="mobile-menu"
+						aria-label={open ? "Close menu" : "Open menu"}
+						onClick={() => setOpen((o) => !o)}
+						className="flex size-10 items-center justify-center rounded-[calc(var(--radius)-4px)] text-foreground-light outline-none focus-visible:ring-2 focus-visible:ring-ring md:hidden"
+					>
+						{open ? (
+							<X className="size-5" aria-hidden />
+						) : (
+							<Menu className="size-5" aria-hidden />
+						)}
+					</button>
+				</div>
 			</div>
 
-			{/* The focused window's title, like waybar's hyprland/window. */}
-			<Module className="hidden min-w-0 flex-1 justify-center px-4 xl:flex">
-				<p
-					className="truncate text-muted-foreground"
-					aria-live="off"
-				>
-					{title || "compsoc@galway"}
-				</p>
-			</Module>
-
-			<div className="flex items-stretch gap-(--gap-in)">
-				<Module className="hidden px-3 text-muted-foreground sm:flex">
-					<Clock
-						className="mr-2 size-3.5 text-accent"
-						aria-hidden
-					/>
-					<span className="sr-only">Time in Galway </span>
-					<LocalTime className="tabular-nums" />
-				</Module>
-				<a
-					href={JOIN_URL}
-					target="_blank"
-					rel="noopener noreferrer"
-					className="flex items-center rounded-(--radius) border-2 border-accent bg-accent px-3 font-semibold text-background shadow-[0_2px_20px_rgb(0_0_0/0.25)] outline-none transition-colors duration-300 hover:border-border-accent hover:bg-border-accent focus-visible:ring-2 focus-visible:ring-ring"
-				>
-					join
-				</a>
+			{/* Phones: the pages as a panel under the bar, one big row each. */}
+			<div
+				ref={panelRef}
+				id="mobile-menu"
+				data-open={open || undefined}
+				inert={!open}
+				className="mobile-menu mt-(--gap-in) rounded-(--radius) border-2 border-border bg-background/95 p-1.5 shadow-[0_2px_20px_rgb(0_0_0/0.35)] backdrop-blur-md md:hidden"
+			>
+				<nav aria-label="Main">
+					<ul>
+						{WORKSPACES.map((ws) => {
+							const active = ws.n === current
+							return (
+								<li key={ws.link}>
+									<Link
+										to={ws.link}
+										aria-current={
+											active ? "page" : undefined
+										}
+										className={cn(
+											"flex h-12 items-center justify-between rounded-[calc(var(--radius)-4px)] px-3 text-base outline-none",
+											"focus-visible:ring-2 focus-visible:ring-ring",
+											active
+												? "bg-muted font-medium text-foreground-light"
+												: "text-foreground",
+										)}
+									>
+										{ws.name}
+										{active && (
+											<span className="size-1.5 rounded-full bg-accent" />
+										)}
+									</Link>
+								</li>
+							)
+						})}
+					</ul>
+				</nav>
 			</div>
 		</header>
 	)

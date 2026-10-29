@@ -1,8 +1,8 @@
 import { Prompt } from "./window"
 
 /**
- * The top of a window's content: the command that produced it, then its
- * heading. `index` is accepted for older call sites and not shown.
+ * A section's heading, with the command that "produced" it as a small prompt
+ * line above. `index` and `path` are accepted for older call sites.
  */
 export function SectionHead({
 	title,
@@ -11,13 +11,13 @@ export function SectionHead({
 }: {
 	index?: string
 	title: string
-	command: string
+	command?: string
 	path?: string
 }) {
 	return (
 		<div>
-			<Prompt path={path} command={command} />
-			<h2 className="heading-2 mt-4 text-foreground-light">
+			{command && <Prompt path={path} command={command} />}
+			<h2 className="heading-2 mt-2 text-foreground-light">
 				{title}
 			</h2>
 		</div>

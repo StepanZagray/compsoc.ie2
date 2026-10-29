@@ -5,6 +5,7 @@ import {
 	useState,
 } from "react"
 import logoUrl from "#/assets/img/compsoc/compsoc_logo.png?format=webp&w=400"
+import wallpaper from "#/assets/img/university/UoG.jpg?format=webp&w=640;1024;1600&quality=60&as=img"
 import { DiscordIcon } from "#/components/icons/DiscordIcon"
 import { InstagramIcon } from "#/components/icons/InstagramIcon"
 import { Prompt, Window } from "#/components/ui/window"
@@ -86,10 +87,33 @@ const HeroSection = () => {
 		<section
 			ref={sectionRef}
 			className={cn(
-				"mx-auto grid w-full max-w-[110rem] gap-(--gap-in) px-(--gap-out) lg:h-[calc(100svh-var(--bar-h)-var(--gap-out)*3)] lg:min-h-[38rem] lg:grid-cols-12 lg:grid-rows-2",
+				"relative isolate mx-auto grid w-full max-w-[110rem] gap-(--gap-in) px-(--gap-out) pb-(--gap-out) lg:h-[calc(100svh-var(--bar-h)-var(--gap-out)*2)] lg:min-h-[38rem] lg:grid-cols-12 lg:grid-rows-2",
 				intro && "intro",
 			)}
 		>
+			{/* The desktop: the hero is the one place the site shows its
+			    wallpaper, through the gaps between the windows. It reaches up
+			    under the bar and fades out into the page below. */}
+			<div
+				className="pointer-events-none absolute inset-x-0 -top-[calc(var(--gap-out)*2+var(--bar-h))] bottom-0 -z-10 overflow-hidden"
+				style={{
+					maskImage:
+						"linear-gradient(to bottom, black 75%, transparent)",
+				}}
+				aria-hidden
+			>
+				<img
+					src={wallpaper.src}
+					srcSet={wallpaper.srcset}
+					sizes="100vw"
+					width={wallpaper.w}
+					height={wallpaper.h}
+					alt=""
+					fetchPriority="high"
+					decoding="async"
+					className="h-full w-full select-none object-cover opacity-50"
+				/>
+			</div>
 			<Window
 				title="kitty — fastfetch"
 				enter={false}

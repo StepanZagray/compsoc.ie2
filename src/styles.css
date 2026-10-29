@@ -458,38 +458,35 @@ body {
 }
 
 /*
- * Mobile menu: a full-screen sheet that wipes down; the links rise out of
- * their masks one after another. Kept mounted so both directions animate;
- * `visibility` flips at the right end of each transition.
+ * Phone menu: a panel that pops in under the bar (popin, short) and closes
+ * with a quick fade. Kept mounted so both directions animate.
  */
 .mobile-menu {
 	visibility: hidden;
-	clip-path: inset(0 0 100% 0);
+	opacity: 0;
+	scale: 0.97;
+	translate: 0 -4px;
+	transform-origin: top right;
 	transition:
-		clip-path 500ms var(--ease-in-out-quart),
-		visibility 0s 500ms;
+		opacity 150ms ease-in,
+		scale 150ms ease-in,
+		translate 150ms ease-in,
+		visibility 0s 150ms;
 }
 .mobile-menu[data-open] {
 	visibility: visible;
-	clip-path: inset(0 0 0 0);
-	transition:
-		clip-path 700ms var(--ease-in-out-quart),
-		visibility 0s;
-}
-.mobile-menu-item > * {
-	translate: 0 110%;
-	transition: translate 400ms var(--ease-in-out-quart);
-}
-.mobile-menu[data-open] .mobile-menu-item > * {
+	opacity: 1;
+	scale: 1;
 	translate: 0 0;
-	transition: translate 900ms var(--ease-out-expo);
-	transition-delay: calc(250ms + var(--i) * 60ms);
+	transition:
+		opacity 220ms var(--ease-quint),
+		scale 220ms var(--ease-quint),
+		translate 220ms var(--ease-quint),
+		visibility 0s;
 }
 @media (prefers-reduced-motion: reduce) {
 	.mobile-menu,
-	.mobile-menu[data-open],
-	.mobile-menu-item > *,
-	.mobile-menu[data-open] .mobile-menu-item > * {
+	.mobile-menu[data-open] {
 		transition: none;
 	}
 }
@@ -600,9 +597,6 @@ body {
  * while the workspace (root) slides. Direction comes from data-ws-dir, set by
  * the bar before it navigates.
  */
-.wallpaper {
-	view-transition-name: wallpaper;
-}
 .bar {
 	view-transition-name: bar;
 }

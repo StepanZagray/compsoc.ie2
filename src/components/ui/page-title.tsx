@@ -1,10 +1,11 @@
 import type { ReactNode } from "react"
-import { Prompt, Window } from "./window"
+import { cn } from "#/lib/utils"
+import { Prompt } from "./window"
 
 /**
- * The window every inner page opens with: a terminal that has just run the
- * page's command, the page's name, and a line saying what's here.
- * `accent` and `index` are accepted for older call sites and not shown.
+ * An inner page's heading: a small prompt line (the page's one shell nod),
+ * the title, and a sentence saying what's here. `accent` and `index` are
+ * accepted for older call sites and not shown.
  */
 export function PageTitle({
 	title,
@@ -22,26 +23,22 @@ export function PageTitle({
 	className?: string
 }) {
 	return (
-		<Window
-			as="header"
-			title={`kitty — ${command ?? title.toLowerCase()}`}
-			enter={false}
-			className={className}
-			bodyClassName="p-5 md:p-8"
-		>
-			<Prompt
-				path={`~/${title.toLowerCase()}`}
-				command={command}
-			/>
-			<h1 className="heading-1 mt-6 text-foreground-light md:mt-8">
+		<header className={cn("pt-4 md:pt-10", className)}>
+			{command && (
+				<Prompt
+					path={`~/${title.toLowerCase()}`}
+					command={command}
+				/>
+			)}
+			<h1 className="heading-1 mt-3 text-foreground-light md:mt-4">
 				{title}
 			</h1>
 			{subtitle && (
-				<p className="mt-4 max-w-2xl text-muted-foreground leading-relaxed md:text-lg">
+				<p className="mt-4 max-w-2xl text-lg text-muted-foreground leading-relaxed">
 					{subtitle}
 				</p>
 			)}
 			{aside && <div className="mt-6">{aside}</div>}
-		</Window>
+		</header>
 	)
 }

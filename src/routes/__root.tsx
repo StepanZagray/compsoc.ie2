@@ -9,7 +9,6 @@ import { TanStackRouterDevtoolsPanel } from "@tanstack/react-router-devtools"
 import { useEffect, useState } from "react"
 import appleTouchIconUrl from "#/assets/img/compsoc/apple-touch-icon.png?format=webp&w=200"
 import faviconUrl from "#/assets/img/compsoc/favicon.png?format=webp&w=200"
-import wallpaper from "#/assets/img/university/UoG.jpg?format=webp&w=640;1024;1600&quality=60&as=img"
 import { NotFound } from "#/components/NotFound"
 import { Footer } from "#/components/ui/footer"
 import { NavigationMenuComponent } from "#/components/ui/navigation-menu"
@@ -181,24 +180,6 @@ function RootDocument({
 						currentPath={currentPath}
 						isDesktop={isDesktop}
 					/>
-					{/* The wallpaper: the Quadrangle, dimmed so windows read on it.
-					    Fixed, so it stays put while workspaces scroll and slide. */}
-					<div
-						className="wallpaper pointer-events-none fixed inset-0 -z-10 bg-background"
-						aria-hidden
-					>
-						<img
-							src={wallpaper.src}
-							srcSet={wallpaper.srcset}
-							sizes="100vw"
-							width={wallpaper.w}
-							height={wallpaper.h}
-							alt=""
-							fetchPriority="high"
-							decoding="async"
-							className="h-full w-full select-none object-cover opacity-45"
-						/>
-					</div>
 					<div className="flex min-h-svh w-full flex-col pt-[calc(var(--gap-out)*2+var(--bar-h))]">
 						{children}
 						<Footer currentPath={currentPath} />

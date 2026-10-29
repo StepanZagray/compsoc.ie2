@@ -21,7 +21,7 @@ export function CompSocLogo({
 				height={28}
 				className="relative h-7 w-7 object-contain"
 			/>
-			<div className="nav-wordmark relative hidden flex-col justify-center font-[Poppins,sans-serif] sm:flex">
+			<div className="nav-wordmark relative flex flex-col justify-center font-[Poppins,sans-serif]">
 				{/* Dims the wordmark while the home hero has the logo; the
 				    logo flight wipes it away (see useLogoFlight). */}
 				<span
