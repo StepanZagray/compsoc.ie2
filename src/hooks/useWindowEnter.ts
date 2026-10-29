@@ -12,10 +12,12 @@ import { prefersReducedMotion } from "#/lib/motion"
 export function useWindowEnter(
 	ref: RefObject<HTMLElement | null>,
 	threshold = 0.15,
+	enabled = true,
 ) {
 	useEffect(() => {
 		const el = ref.current
 		if (
+			!enabled ||
 			!el ||
 			prefersReducedMotion() ||
 			el.getBoundingClientRect().top < window.innerHeight
@@ -42,5 +44,5 @@ export function useWindowEnter(
 			observer.disconnect()
 			delete el.dataset.enter
 		}
-	}, [ref, threshold])
+	}, [ref, threshold, enabled])
 }

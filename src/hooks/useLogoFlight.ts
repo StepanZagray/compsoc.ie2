@@ -59,7 +59,10 @@ export function useLogoFlight(
 			!icon ||
 			!wordmark ||
 			!shade ||
-			prefersReducedMotion()
+			prefersReducedMotion() ||
+			// Phones show the bar's icon throughout (styles.css): the bar has
+			// no wordmark there for the logo to slide along.
+			!window.matchMedia("(min-width: 40rem)").matches
 		) {
 			return
 		}

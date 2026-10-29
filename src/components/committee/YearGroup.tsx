@@ -1,5 +1,5 @@
 import { type CSSProperties, useRef } from "react"
-import { SectionHead } from "#/components/sections/Home/AboutSection"
+import { SectionHead } from "#/components/ui/section-head"
 import { useWindowEnter } from "#/hooks/useWindowEnter"
 import { cn } from "#/lib/utils"
 import type { CommitteeYear } from "#/services/committee"

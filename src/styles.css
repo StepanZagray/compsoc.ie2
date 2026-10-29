@@ -3,8 +3,7 @@
 @custom-variant dark (&:is(.dark *));
 
 /*
- * Type: Geist carries the page (display and body), Unbounded sets the accent
- * words (wide and slanted, like the CTF wordmark), JetBrains Mono is the terminal voice (labels,
+ * Type: Geist is the UI sans (headings, prose), JetBrains Mono is the terminal voice (labels,
  * prompts, metadata). All self-hosted; Geist and Mono are preloaded in
  * __root.tsx, so keep those paths in sync.
  */
@@ -15,15 +14,14 @@
 	font-display: swap;
 	src: url("/fonts/geist/geist-latin-wght-normal.woff2") format("woff2");
 }
-/* Unbounded: the wide, fast display face of the CompSoc CTF wordmark. */
+/* Poppins: only the brand lockup, as on the banners. */
 @font-face {
-	font-family: "Unbounded";
+	font-family: "Poppins";
 	font-style: normal;
-	font-weight: 200 900;
+	font-weight: 500;
 	font-display: swap;
-	src: url("/fonts/unbounded/unbounded-latin-wght-normal.woff2") format("woff2");
+	src: url("/fonts/poppins/poppins-v24-latin-500.woff2") format("woff2");
 }
-/* Poppins: only the bar's small "University of Galway" line. */
 @font-face {
 	font-family: "Poppins";
 	font-style: normal;
@@ -145,8 +143,7 @@
 	--ease-in-out-quart: cubic-bezier(0.76, 0, 0.24, 1);
 
 	--font-sans: "Geist", ui-sans-serif, system-ui, sans-serif;
-	--font-wide: "Unbounded", "Geist", ui-sans-serif, sans-serif;
-	--font-mono: "JetBrains Mono", ui-monospace, monospace;
+		--font-mono: "JetBrains Mono", ui-monospace, monospace;
 	--color-background: var(--background);
 	--color-foreground: var(--foreground);
 	--color-foreground-light: var(--foreground-light);
@@ -177,12 +174,12 @@
  * terminal voice: small mono caps, tracked out.
  */
 @utility heading-1 {
-	@apply font-sans font-medium text-4xl tracking-[-0.035em] md:text-6xl;
-	line-height: 0.95;
+	@apply font-sans font-semibold text-3xl tracking-[-0.03em] md:text-5xl;
+	line-height: 1.05;
 }
 @utility heading-2 {
-	@apply font-sans font-medium text-xl tracking-[-0.02em] md:text-2xl;
-	line-height: 1.15;
+	@apply font-sans font-semibold text-xl tracking-[-0.02em] md:text-2xl;
+	line-height: 1.2;
 }
 @utility heading-3 {
 	@apply font-sans font-medium text-base tracking-[-0.01em];
@@ -193,19 +190,9 @@
 	letter-spacing: -0.045em;
 	line-height: 0.88;
 }
-/*
- * The accent word inside display or heading text: Unbounded, wide and heavy,
- * slanted forward like the CTF wordmark. Unbounded runs much wider than
- * Geist, so it's set a size down to sit on the same line.
- */
+/* Legacy accent span: plain text now (no accent words inside headings). */
 @utility display-accent {
-	font-family: var(--font-wide);
-	font-weight: 700;
-	font-size: 0.74em;
-	letter-spacing: -0.04em;
-	display: inline-block;
-	transform: skewX(-12deg);
-	transform-origin: bottom left;
+	color: inherit;
 }
 @utility label {
 	@apply font-mono text-[0.6875rem] uppercase;
@@ -258,22 +245,6 @@ body {
 	overflow-x: clip;
 	position: relative;
 	min-height: 100vh;
-}
-
-/*
- * Film grain over everything: a tiny SVG turbulence tile, fixed so it doesn't
- * scroll, never intercepting the pointer. It's what stops flat ink looking
- * like a default dark theme.
- */
-body::after {
-	content: "";
-	position: fixed;
-	inset: 0;
-	z-index: 2000;
-	pointer-events: none;
-	opacity: 0.07;
-	mix-blend-mode: overlay;
-	background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 1 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
 }
 
 /* Links in running text: a hairline that draws itself in on hover. */
@@ -486,24 +457,6 @@ body::after {
 	}
 }
 
-/* An endless ticker. The track holds two copies; it slides by one. */
-.marquee-track {
-	animation: marquee var(--marquee-duration, 40s) linear infinite;
-}
-.marquee:hover .marquee-track {
-	animation-play-state: paused;
-}
-@media (prefers-reduced-motion: reduce) {
-	.marquee-track {
-		animation: none;
-	}
-}
-@keyframes marquee {
-	to {
-		translate: -50% 0;
-	}
-}
-
 /*
  * Mobile menu: a full-screen sheet that wipes down; the links rise out of
  * their masks one after another. Kept mounted so both directions animate;
@@ -549,7 +502,7 @@ body::after {
  * as it passes over the wordmark. Without JavaScript the bar can't know the
  * hero has gone, so it just shows the lockup.
  */
-@media (scripting: enabled) {
+@media (scripting: enabled) and (width >= 40rem) {
 	.nav-logo[data-hero-top]:not([data-flight]) img {
 		visibility: hidden;
 	}
@@ -563,63 +516,136 @@ body::after {
 }
 
 /*
- * The cursor ring (CursorRing). The outer element is moved by JS; the inner
- * one draws the ring and animates its size and colour, so the two never
- * fight over `transform`.
+ * The desktop. Values from the rice: one gap, one border, one radius.
+ * See docs/design-language.md.
  */
-.cursor-ring {
-	opacity: 0;
-	transition: opacity 300ms ease;
+:root {
+	--gap-out: 10px;
+	--gap-in: 6px;
+	--bar-h: 2.75rem;
+	--ease-quint: cubic-bezier(0.23, 1, 0.32, 1);
 }
-.cursor-ring[data-visible] {
-	opacity: 1;
-}
-.cursor-ring > span {
-	display: block;
-	width: 2rem;
-	height: 2rem;
-	margin: -1rem 0 0 -1rem;
-	border-radius: 9999px;
-	border: 1px solid color-mix(in oklch, var(--foreground) 45%, transparent);
-	transition:
-		scale 500ms var(--ease-out-expo),
-		background-color 300ms ease,
-		border-color 300ms ease;
-}
-.cursor-ring[data-hover] > span {
-	scale: 1.75;
-	border-color: transparent;
-	background-color: color-mix(in oklch, var(--accent) 18%, transparent);
-}
-.cursor-ring[data-down] > span {
-	scale: 0.8;
+@media (width < 48rem) {
+	:root {
+		--gap-out: 8px;
+	}
 }
 
-/* Sparkles twinkle: a slow breath of scale and light, staggered by --delay. */
+/* A tiled window. The inactive border is the window's own; the focused one
+   is a gradient ring drawn by ::before, faded in, so focus animates. */
+.window {
+	position: relative;
+	border: 2px solid var(--border);
+	border-radius: var(--radius);
+	background: color-mix(in oklch, var(--background) 88%, transparent);
+	backdrop-filter: blur(12px) saturate(1.15);
+	box-shadow: 0 2px 20px rgb(0 0 0 / 0.25);
+}
+.window::before {
+	content: "";
+	position: absolute;
+	inset: -2px;
+	z-index: 1;
+	padding: 2px;
+	border-radius: inherit;
+	background: linear-gradient(45deg, var(--accent), var(--border-accent));
+	mask:
+		linear-gradient(#000 0 0) content-box exclude,
+		linear-gradient(#000 0 0);
+	opacity: 0;
+	pointer-events: none;
+	transition: opacity 300ms var(--ease-quint);
+}
+.window[data-focused]::before {
+	opacity: 1;
+}
+/* dim_inactive: a slight step down, never enough to hurt reading. */
+.window > .window-body {
+	transition: opacity 300ms var(--ease-quint);
+}
+.window:not([data-focused]) > .window-body {
+	opacity: 0.88;
+}
+
+/* Window open (popin 90%), once, when it scrolls into view. */
 @media (prefers-reduced-motion: no-preference) {
-	.twinkle {
-		animation: twinkle 2.8s ease-in-out var(--delay, 0ms) infinite;
-		transform-origin: center;
+	.window[data-enter="armed"] {
+		opacity: 0;
 	}
-	/* The orbit around the hero logo turns, very slowly. */
-	.orbit-spin {
-		animation: orbit-spin 24s linear infinite;
-		transform-origin: center;
+	.window[data-enter] {
+		overflow-anchor: none;
 	}
-}
-@keyframes twinkle {
-	0%,
-	100% {
-		scale: 1;
-		opacity: 1;
+	.window[data-enter="run"] {
+		animation: window-open 300ms var(--ease-quint) both;
 	}
-	50% {
-		scale: 0.55;
-		opacity: 0.5;
+	.intro .window {
+		animation: window-open 360ms var(--ease-quint) calc(80ms + var(--i, 0) * 70ms) backwards;
 	}
 }
-@keyframes orbit-spin {
+@keyframes window-open {
+	from {
+		opacity: 0;
+		scale: 0.9;
+	}
+}
+
+/*
+ * Workspace switch: page navigation slides like Hyprland's `workspaces, slide`.
+ * The bar and the wallpaper have their own transition names, so they stay put
+ * while the workspace (root) slides. Direction comes from data-ws-dir, set by
+ * the bar before it navigates.
+ */
+.wallpaper {
+	view-transition-name: wallpaper;
+}
+.bar {
+	view-transition-name: bar;
+}
+::view-transition-group(wallpaper),
+::view-transition-group(bar) {
+	animation: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+	::view-transition-old(root) {
+		animation: ws-out 450ms var(--ease-quint) both;
+	}
+	::view-transition-new(root) {
+		animation: ws-in 450ms var(--ease-quint) both;
+	}
+	html[data-ws-dir="prev"]::view-transition-old(root) {
+		animation-name: ws-out-prev;
+	}
+	html[data-ws-dir="prev"]::view-transition-new(root) {
+		animation-name: ws-in-prev;
+	}
+}
+html[data-ws-dir="none"]::view-transition-old(root),
+html[data-ws-dir="none"]::view-transition-new(root) {
+	animation: none;
+}
+@media (prefers-reduced-motion: reduce) {
+	::view-transition-old(root),
+	::view-transition-new(root) {
+		animation: none;
+	}
+}
+@keyframes ws-out {
 	to {
-		stroke-dashoffset: -200;
+		translate: -100vw 0;
+	}
+}
+@keyframes ws-in {
+	from {
+		translate: 100vw 0;
+	}
+}
+@keyframes ws-out-prev {
+	to {
+		translate: 100vw 0;
+	}
+}
+@keyframes ws-in-prev {
+	from {
+		translate: -100vw 0;
 	}
 }

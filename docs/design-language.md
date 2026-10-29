@@ -1,51 +1,60 @@
 # Design language
 
-The site is a poster-like dark design with a terminal voice and CompSoc's playful Y2K-tech brand (CTF poster: wide slanted type, sky blue, four-point sparkles, the orbit globe). Every page should feel composed, quiet and
-confident: big type, hairlines, lots of space, very few colours.
+The site is a **riced Hyprland desktop** (NixOS flavour) running on CompSoc's
+machine, with the campus as the wallpaper. Every block of content is a tiled
+window; the nav is the bar; each page is a workspace. Restraint is what makes a
+rice look good: one gap, one border width, one radius, one accent, short eased
+motion. Follow these values exactly; anything not listed here is a review item.
 
-## Palette (`src/styles.css`, `.dark`)
+Research behind this: `/docs` notes from the rice survey (end-4/dots-hyprland,
+Omarchy, caelestia, Hyprland wiki) and Anthropic's frontend-design guidance.
 
-- `background` gray-950, `foreground` gray-100, `foreground-light` white (headlines, primary text).
-- `muted-foreground` for secondary text. `border` hairlines (1px, never 2px). `border-secondary` for a hairline that needs to show more.
-- Colours are the project's existing tokens (Tailwind gray/sky, `src/styles.css`). Do not add new colours.
-- `accent` (CompSoc blue) is the only colour. Use it sparingly: the serif accent word, the prompt `~ ❯`, index numbers, a dot for the current item.
-- No cards with fills and thick borders. Separate things with hairline rules (`border-t`, `border-l`) and space.
+## Tokens
+
+| Token | Value | Rice equivalent |
+|---|---|---|
+| `--gap-out` | 10px (8px on phones) | `gaps_out` |
+| `--gap-in` | 6px | `gaps_in` |
+| window border | 2px, `--border` | `border_size = 2`, inactive border |
+| focused border | 45° gradient `--accent` → `--border-accent` | `col.active_border` |
+| radius | `--radius` (0.625rem) | `rounding = 10` |
+| window fill | `--background` at 88%, `backdrop-blur 12px` | opacity + blur |
+| shadow | `0 2px 20px rgb(0 0 0 / .25)` | `shadow range 20` |
+| inactive dim | content at 88% opacity | `dim_inactive`, small strength |
+| motion | `--ease-quint` `cubic-bezier(0.23,1,0.32,1)`, 200–450ms | `easeOutQuint` |
+| window open | scale .9 → 1 + fade, 300ms | `popin 90%` |
+| workspace switch | horizontal slide, 450ms | `workspaces, slide` |
+
+Colours are the project's existing tokens in `src/styles.css` (Tailwind gray/sky).
+**Never add colours.** Accent (sky) marks focus and the prompt; nothing else is
+coloured.
 
 ## Type
 
-- **Geist** (`font-sans`, default) for everything readable.
-- **Unbounded** (`display-accent` utility: wide, bold, slanted −12° like the CompSoc CTF wordmark, set at 0.74em) for one or two accent words inside a display headline, in `text-accent`. Never for body copy. The footer wordmark uses it too.
-- **JetBrains Mono** via the `label` utility (11px mono caps, tracked) for metadata: section heads, counts, dates, captions, prompts. This is the terminal voice.
-- Utilities: `display` (poster type, tight tracking, leading 0.88), `heading-1/2/3`, `label`, `serif-accent`, `shell` (page container + gutter).
-- Big sizes are fluid: `text-[clamp(3rem,8vw,8rem)]`.
-
-## Layout
-
-- `shell` for the container. A 12-column grid (`md:grid-cols-12`) with a left label column (`md:col-span-3`) and content to the right is the default composition.
-- Section running head: `SectionHead` in `src/components/sections/Home/AboutSection.tsx` — `(02) About ........ ~ ❯ cat who-we-are.md` over a hairline.
-- Inner pages open with `PageTitle` (`src/components/ui/page-title.tsx`) inside `PageLayout` (`src/layouts/PageLayout.tsx`). `PageTitle` takes `title`, optional serif `accent` line, `subtitle`, `index`, `command`, `aside`.
-- Lists are rows separated by hairlines (like a table of contents or an index), with mono metadata on one side, not grids of boxed cards.
-
-## Motion (CSS first)
-
-- Masked line reveal: wrap a line in `<span class="line-mask rise"><span style="--i:n">…</span></span>`. Inside `.page-enter` (PageTitle) it plays on mount; inside a `.reveal` element armed by `useWindowEnter(ref)` it plays when scrolled into view.
-- `.fade-up` (with `--i` stagger) fades and lifts, in the same two contexts.
-- `.shutter` (on an image frame) wipes open; `.parallax` (on an image wrapper) drifts with scroll.
-- `RollText` (`src/components/ui/roll-text.tsx`) — the hover roll for links and buttons; put `group/roll` on the link.
-- Curves: `ease-(--ease-out-expo)` for travel, durations 500–1300ms. Hover colour changes 300–500ms.
-- Everything respects `prefers-reduced-motion`.
+- **JetBrains Mono** — the desktop's one mono face: terminals, the bar, metadata, keys/values.
+- **Geist** — the UI sans: headings and running prose inside windows (like a GUI app or `glow`-rendered markdown).
+- Poppins only in the brand lockup (as on the banners).
+- No display-scale poster type, no accent words inside headings, no tracked all-caps eyebrows above every section.
 
 ## Components
 
-- Primary action: pill `rounded-full bg-foreground-light text-background` with a round arrow badge (`ArrowUpRight` from lucide); hover → `bg-accent`. See `JoinButton` in `HeroSection.tsx`.
-- Secondary: round outline `border border-border rounded-full`, hover fills `bg-foreground-light text-background`.
-- Text links in copy: `text-link` class (hairline underline that withdraws on hover).
+- `Window` (`src/components/ui/window.tsx`): the tile. Props: `title` (shown in the bar when focused, like a window title), `as`, `className`. Focus follows the mouse (pointer devices) or the screen centre (touch), handled globally by `WindowFocus`.
+- Terminal content: a prompt line `~ ❯ command` (`Prompt`), then output.
+- `PageTitle` renders a header window: prompt + `h1` + standfirst. `SectionHead` renders an in-window prompt line.
+- Lists are terminal-ish rows inside windows; no cards inside windows.
+- Primary action: solid accent button with `--radius-md`; secondary: bordered. No pills, no arrow badges on everything.
 
-## Reference-driven details
+## Layout
 
-Patterns borrowed from award-winning tech sites (Next.js Conf, Vercel Ship, Lusion, Daylight; Warp and Linear as unverified design references):
+- Pages are workspaces: `PageLayout` lays windows out in a CSS grid with `--gap-in` between and `--gap-out` around, under the floating bar.
+- Desktop uses dwindle-like splits (a big window and a stacked column); phones stack windows full width.
 
-- **Live readout** (Warp's glyph panels, fastfetch): `StatusPanel` in the hero, real build data, including events per year as a block-glyph sparkline (`__EVENT_STATS__.perYear`, from `vite.config.ts`).
-- **Event-first home** (Vercel Ship / Next.js Conf): `UpNextSection` counts down to the next event, or lists the latest three (`__EVENT_STATS__.latest`) when the calendar is empty.
-- **Reactive cursor** (Lusion, Daylight): `CursorRing`, mouse/trackpad only, never replaces the system cursor, off under reduced motion.
-- **Sparkles** (`Sparkle`, `src/components/ui/sparkle.tsx`): the poster's four-point star, optionally twinkling. Used in the hero orbit and the marquee. Keep them sparse.
+## Motion
+
+- Windows pop in (`.window` + `useWindowEnter`) once when scrolled into view.
+- Page navigation slides like a workspace switch (View Transitions; direction from the workspace number). The bar and wallpaper don't move.
+- Everything is off under `prefers-reduced-motion`.
+
+## Avoid (AI tells)
+
+Poster-sized display type, accent-one-word headlines, numbered eyebrows that don't encode real order, pill buttons with arrow badges everywhere, marquees, giant footer wordmarks, custom cursors, decorative gradients/blobs, grain overlays.

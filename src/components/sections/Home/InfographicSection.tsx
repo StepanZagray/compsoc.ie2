@@ -1,109 +1,68 @@
-import {
-	type CSSProperties,
-	useEffect,
-	useRef,
-} from "react"
-import { CountUp } from "#/components/ui/count-up"
-import { useActiveSection } from "#/contexts/active-section"
-import { useWindowEnter } from "#/hooks/useWindowEnter"
-import { NumberOfCommitteeMembers } from "#/services/committee-size"
-import { SectionHead } from "./AboutSection"
-
-const metrics = [
-	{
-		value: __BUILD_YEAR__ - 1977,
-		label: "Years running",
-		note: "Since 1977",
-	},
-	{ value: 1388, label: "Members", note: "And counting" },
-	{
-		value: Number(NumberOfCommitteeMembers),
-		label: "Committee",
-		note: "All volunteers",
-	},
-	{
-		value: __EVENT_STATS__.total,
-		label: "Events",
-		note: `Since ${__EVENT_STATS__.since}`,
-	},
-]
-
-const at = (i: number) => ({ "--i": i }) as CSSProperties
+import { Trophy } from "lucide-react"
+import { Prompt, Window } from "#/components/ui/window"
 
 /**
- * The society in numbers, set big, each hanging off a hairline; then the
- * award, as a feature row.
+ * The award, as the desktop notification it deserves, tiled beside the
+ * poster for the CTF that won it.
  */
-const InfographicSection = () => {
-	const sectionRef = useRef<HTMLElement>(null)
-	const { registerSection } = useActiveSection()
-
-	useEffect(
-		() => registerSection("stats", sectionRef),
-		[registerSection],
-	)
-	useWindowEnter(sectionRef, 0.12)
-
-	return (
-		<section
-			ref={sectionRef}
-			className="reveal shell w-full pt-24 md:pt-40"
+const InfographicSection = () => (
+	<div className="mx-auto mt-(--gap-in) grid w-full max-w-[110rem] gap-(--gap-in) px-(--gap-out) md:grid-cols-12">
+		<Window
+			title="swaync — BICS National Awards 2025"
+			className="md:col-span-8 lg:col-span-9"
+			bodyClassName="flex h-full flex-col justify-between gap-10 p-5 md:p-8"
 		>
-			<SectionHead
-				index="03"
-				title="In numbers"
-				command="compsoc --stats"
-			/>
-
-			<dl className="mt-12 grid grid-cols-2 md:mt-20 lg:grid-cols-4">
-				{metrics.map(({ value, label, note }, i) => (
-					<div
-						key={label}
-						className="fade-up flex flex-col border-border border-l py-2 pr-4 pl-4 md:pl-6 max-lg:[&:nth-child(n+3)]:mt-10"
-						style={at(i)}
-					>
-						<dt className="label text-muted-foreground">
-							{label}
-						</dt>
-						<dd className="display mt-6 text-[clamp(3rem,7vw,7.5rem)] text-foreground-light tabular-nums tracking-[-0.06em] md:mt-10">
-							<CountUp value={value} />
-						</dd>
-						<dd className="label mt-4 text-muted-foreground">
-							{note}
-						</dd>
-					</div>
-				))}
-			</dl>
-
-			<div className="mt-20 grid gap-8 border-border border-t pt-8 md:mt-28 md:grid-cols-12 md:gap-6">
-				<p className="label fade-up text-accent md:col-span-3">
-					★ BICS National Awards 2025
-				</p>
-				<h3 className="display text-[clamp(2.5rem,5.5vw,5.5rem)] text-foreground-light md:col-span-5">
-					<span className="line-mask rise">
-						<span>Best</span>
-					</span>
-					<span className="line-mask rise">
-						<span
-							className="display-accent text-accent"
-							style={at(1)}
-						>
-							Intervarsity
-						</span>
-					</span>
-				</h3>
-				<p
-					className="fade-up max-w-sm self-end text-muted-foreground leading-relaxed md:col-span-4"
-					style={at(2)}
-				>
-					Awarded for the Capture the Flag intervarsity we
-					hosted: a hacking competition between college
-					teams, with every challenge written by our
-					committee.
-				</p>
+			<Prompt command="notify-send" />
+			<div className="flex items-start gap-4 md:gap-6">
+				<div className="flex size-12 shrink-0 items-center justify-center rounded-md border-2 border-accent/50 text-accent md:size-14">
+					<Trophy
+						className="size-6 md:size-7"
+						aria-hidden
+					/>
+				</div>
+				<div>
+					<p className="font-mono text-muted-foreground text-sm">
+						BICS National Awards 2025
+					</p>
+					<h2 className="heading-1 mt-2 text-foreground-light">
+						Best Intervarsity
+					</h2>
+					<p className="mt-4 max-w-xl text-muted-foreground leading-relaxed md:text-lg">
+						Awarded for the Capture the Flag intervarsity we
+						hosted: a hacking competition between college
+						teams, with every challenge written by our
+						committee.
+					</p>
+				</div>
 			</div>
-		</section>
-	)
-}
+			<p className="font-mono text-muted-foreground text-xs">
+				<span className="text-accent">●</span> CompSoc ·
+				just now-ish
+			</p>
+		</Window>
+		<Window
+			title="imv — zerodays-ctf-2024.png"
+			as="figure"
+			className="md:col-span-4 lg:col-span-3"
+			bodyClassName="relative overflow-hidden rounded-[calc(var(--radius)-2px)] bg-foreground-light"
+		>
+			<img
+				src="/assets/img/compsoc/ctf_poster.png"
+				alt="Poster for CompSoc ZeroDays CTF, 17th February 2024, Portershed, Galway"
+				width={495}
+				height={700}
+				loading="lazy"
+				decoding="async"
+				className="h-full max-h-[26rem] w-full object-contain"
+			/>
+			<figcaption
+				className="absolute bottom-3 left-3 rounded-sm bg-background/85 px-2 py-0.5 font-mono text-muted-foreground text-xs backdrop-blur-sm"
+				aria-hidden
+			>
+				zerodays-ctf-2024.png
+			</figcaption>
+		</Window>
+	</div>
+)
 
 export default InfographicSection

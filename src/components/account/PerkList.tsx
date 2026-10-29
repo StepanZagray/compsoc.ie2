@@ -1,5 +1,5 @@
 import { type CSSProperties, useRef } from "react"
-import { SectionHead } from "#/components/sections/Home/AboutSection"
+import { SectionHead } from "#/components/ui/section-head"
 import { useWindowEnter } from "#/hooks/useWindowEnter"
 
 const at = (i: number) => ({ "--i": i }) as CSSProperties

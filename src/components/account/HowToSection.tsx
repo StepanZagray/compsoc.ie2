@@ -4,8 +4,8 @@ import {
 	type ReactNode,
 	useRef,
 } from "react"
-import { SectionHead } from "#/components/sections/Home/AboutSection"
 import { RollText } from "#/components/ui/roll-text"
+import { SectionHead } from "#/components/ui/section-head"
 import { useWindowEnter } from "#/hooks/useWindowEnter"
 import { cn } from "#/lib/utils"
 

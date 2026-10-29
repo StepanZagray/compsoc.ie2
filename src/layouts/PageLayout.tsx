@@ -1,7 +1,7 @@
 import type { ReactNode } from "react"
 import { cn } from "#/lib/utils"
 
-/** Wrapper for inner pages: clears the fixed bar and sets the site gutter. */
+/** An inner page's workspace: its windows, tiled with the rice's gaps. */
 export function PageLayout({
 	children,
 	className,
@@ -12,7 +12,7 @@ export function PageLayout({
 	return (
 		<main
 			className={cn(
-				"shell flex flex-col gap-12 pt-28 text-foreground md:gap-16 md:pt-36",
+				"mx-auto flex w-full max-w-[110rem] flex-col gap-(--gap-in) px-(--gap-out) text-foreground",
 				className,
 			)}
 		>
