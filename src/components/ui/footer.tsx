@@ -40,8 +40,8 @@ export function Footer(_props: { currentPath?: string }) {
 			onMouseLeave={() => setFooterHovered(false)}
 			onTouchEnd={() => setTapOverride("footer")}
 		>
-			<div className="mx-auto grid w-full max-w-6xl gap-10 px-4 py-12 md:grid-cols-12 md:px-8 md:py-16">
-				<div className="md:col-span-5">
+			<div className="mx-auto grid w-full max-w-6xl grid-cols-2 gap-x-6 gap-y-10 px-4 py-12 md:grid-cols-12 md:px-8 md:py-16">
+				<div className="col-span-2 md:col-span-5">
 					<Prompt command="./join" />
 					<p className="heading-2 mt-3 max-w-sm text-foreground-light">
 						Bring a laptop, or don't. Everyone's welcome.
@@ -151,7 +151,7 @@ function FooterColumn({
 			<p className="font-mono text-muted-foreground text-xs">
 				{title}
 			</p>
-			<ul className="mt-3 flex flex-col gap-2 text-[0.9375rem]">
+			<ul className="mt-2 flex flex-col text-[0.9375rem] [&>li]:py-1.5">
 				{children}
 			</ul>
 		</div>

@@ -31,7 +31,7 @@ const InfographicSection = () => (
 					height={700}
 					loading="lazy"
 					decoding="async"
-					className="mx-auto h-full max-h-[28rem] w-full object-contain"
+					className="mx-auto h-full max-h-80 w-full object-contain md:max-h-[28rem]"
 				/>
 			</div>
 		</div>

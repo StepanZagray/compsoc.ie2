@@ -8,14 +8,21 @@ const INSTAGRAM_URL = "https://instagram.com/compsocgalway/"
 const SOCS_CALENDAR_URL =
 	"https://socs.universityofgalway.ie/calendar.php?ownerID=MzA="
 
-const primary =
-	"inline-flex h-10 items-center gap-2 rounded-md bg-accent px-4 font-mono font-semibold text-background text-sm outline-none transition-colors duration-300 hover:bg-border-accent focus-visible:ring-2 focus-visible:ring-ring"
-const secondary =
-	"inline-flex h-10 cursor-pointer items-center gap-2 rounded-md border-2 border-border px-4 font-mono text-foreground text-sm outline-none transition-colors duration-300 hover:border-accent hover:text-accent focus-visible:ring-2 focus-visible:ring-ring"
+const button =
+	"inline-flex h-11 items-center justify-center gap-2 rounded-md px-5 font-semibold text-sm outline-none transition-colors duration-300 focus-visible:ring-2 focus-visible:ring-ring max-sm:w-full"
+const primary = cn(
+	button,
+	"bg-accent text-background hover:bg-border-accent",
+)
+const secondary = cn(
+	button,
+	"cursor-pointer border-2 border-border text-foreground-light hover:border-accent hover:text-accent",
+)
 
 /**
- * What the listing prints when it has nothing to list: one line of output,
- * a sentence on why, and the next places to go.
+ * What the listing shows when it has nothing to list: a short heading, a
+ * sentence on why, and the next places to go. Buttons stack full width on
+ * phones.
  */
 function StateMessage({
 	line,
@@ -27,15 +34,15 @@ function StateMessage({
 	actions?: ReactNode
 }) {
 	return (
-		<div className="border-border border-t px-5 py-6 md:px-6 md:py-8">
-			<p className="font-mono text-foreground-light text-sm">
+		<div className="rounded-(--radius) border-2 border-border bg-card px-5 py-6 md:px-8 md:py-8">
+			<h2 className="heading-3 text-foreground-light">
 				{line}
-			</p>
-			<p className="mt-2 max-w-xl text-[0.9375rem] text-muted-foreground leading-relaxed">
+			</h2>
+			<p className="mt-2 max-w-xl text-muted-foreground leading-relaxed">
 				{children}
 			</p>
 			{actions && (
-				<div className="mt-5 flex flex-wrap items-center gap-2">
+				<div className="mt-6 flex flex-wrap items-center gap-3">
 					{actions}
 				</div>
 			)}
@@ -73,7 +80,7 @@ export function UpcomingEmpty({
 }) {
 	return (
 		<StateMessage
-			line="0 upcoming events."
+			line="Nothing scheduled yet"
 			actions={
 				<>
 					<ExternalLink
@@ -81,7 +88,7 @@ export function UpcomingEmpty({
 						className={primary}
 					>
 						<DiscordIcon className="size-4" />
-						Ask on Discord
+						Join the Discord
 					</ExternalLink>
 					<ExternalLink
 						href={INSTAGRAM_URL}
@@ -95,15 +102,18 @@ export function UpcomingEmpty({
 						onClick={onShowPast}
 						className={secondary}
 					>
-						browse past
-						{pastCount !== undefined && ` (${pastCount})`}
+						Browse past events
+						{pastCount !== undefined && (
+							<span className="font-mono text-muted-foreground text-xs tabular-nums">
+								{pastCount}
+							</span>
+						)}
 					</button>
 				</>
 			}
 		>
-			Nothing is scheduled yet. New events are announced on
-			Discord and Instagram first, and show up here as soon
-			as they're booked.
+			New events are announced on Discord and Instagram
+			first, and appear here as soon as they're booked.
 		</StateMessage>
 	)
 }
@@ -119,8 +129,10 @@ export function SearchEmpty({
 		<StateMessage
 			line={
 				<>
-					grep: no match for{" "}
-					<span className="text-accent">“{query}”</span>
+					No past events match{" "}
+					<span className="break-all font-mono text-accent">
+						“{query}”
+					</span>
 				</>
 			}
 			actions={
@@ -129,7 +141,7 @@ export function SearchEmpty({
 					onClick={onClear}
 					className={secondary}
 				>
-					clear search
+					Clear search
 				</button>
 			}
 		>
@@ -141,7 +153,7 @@ export function SearchEmpty({
 
 export function PastEmpty() {
 	return (
-		<StateMessage line="0 past events.">
+		<StateMessage line="No past events">
 			There are no past events to show right now.
 		</StateMessage>
 	)
@@ -150,7 +162,7 @@ export function PastEmpty() {
 export function EventsError() {
 	return (
 		<StateMessage
-			line="error: couldn't reach the events feed."
+			line="Couldn't load events"
 			actions={
 				<ExternalLink
 					href={SOCS_CALENDAR_URL}
@@ -169,9 +181,12 @@ export function EventsError() {
 /** Placeholder rows while the snapshot loads, with a blinking cursor. */
 export function EventsLoading() {
 	return (
-		<div aria-busy="true">
+		<div
+			aria-busy="true"
+			className="overflow-hidden rounded-(--radius) border-2 border-border bg-card"
+		>
 			<p
-				className="border-border border-t px-5 py-3.5 font-mono text-muted-foreground text-sm md:px-6"
+				className="px-4 py-3.5 font-mono text-muted-foreground text-sm md:px-6"
 				role="status"
 			>
 				loading events
@@ -185,11 +200,11 @@ export function EventsLoading() {
 					<li
 						key={i}
 						className={cn(
-							"grid grid-cols-[4.75rem_1fr] gap-x-4 border-border border-t px-5 py-4 md:grid-cols-[7.5rem_1fr] md:gap-x-6 md:px-6",
+							"grid grid-cols-[3.25rem_1fr] gap-x-4 border-border border-t px-4 py-4 md:grid-cols-[4.5rem_1fr] md:gap-x-6 md:px-6 md:py-5",
 						)}
 						style={{ opacity: 1 - i * 0.3 }}
 					>
-						<span className="h-9 w-14 rounded-sm bg-muted" />
+						<span className="h-14 w-10 rounded-sm bg-muted" />
 						<span className="flex flex-col gap-2">
 							<span className="h-5 w-3/4 max-w-md rounded-sm bg-muted" />
 							<span className="h-3.5 w-full max-w-lg rounded-sm bg-muted/60" />

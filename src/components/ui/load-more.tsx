@@ -48,7 +48,7 @@ export function LoadMore({
 			ref={ref}
 			type="button"
 			onClick={() => onLoadRef.current()}
-			className="inline-flex h-10 cursor-pointer items-center rounded-md border-2 border-border px-4 font-mono text-foreground text-sm outline-none transition-colors duration-300 hover:border-accent hover:text-accent focus-visible:ring-2 focus-visible:ring-ring"
+			className="inline-flex h-11 cursor-pointer items-center justify-center rounded-md border-2 border-border px-5 font-semibold text-foreground-light text-sm outline-none transition-colors duration-300 hover:border-accent hover:text-accent focus-visible:ring-2 focus-visible:ring-ring max-sm:w-full"
 		>
 			{label}
 		</button>

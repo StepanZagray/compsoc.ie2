@@ -54,11 +54,6 @@ function CommitteePage() {
 		setSelectedYear(ALL_YEARS)
 	}
 
-	const summary =
-		selectedYear === null
-			? `${CommitteeYears.length} years`
-			: `${visibleYears[0]?.committee?.length ?? 0} members`
-
 	return (
 		<PageLayout>
 			<PageTitle
@@ -71,7 +66,6 @@ function CommitteePage() {
 				selected={selectedYear}
 				onSelectAll={showAll}
 				onSelect={setSelectedYear}
-				summary={summary}
 			/>
 			{visibleYears.map((year) => (
 				<YearGroup
@@ -84,7 +78,6 @@ function CommitteePage() {
 			{nextYear && (
 				<LoadNextYear
 					key={nextYear.year}
-					year={nextYear.year}
 					label={`Committee ${fullYear(nextYear.year)}`}
 					onLoad={() =>
 						setRenderedYears((count) =>
