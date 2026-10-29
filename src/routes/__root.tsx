@@ -36,7 +36,7 @@ export const Route = createRootRoute({
 			},
 			{
 				name: "theme-color",
-				content: "#000000",
+				content: "#0c0d0f",
 			},
 			// Site-wide defaults. Individual routes override title/description/
 			// canonical via seo() in their own head(); router merges leaf-first.
@@ -113,8 +113,22 @@ export const Route = createRootRoute({
 				rel: "stylesheet",
 				href: appCss,
 			},
-			// All body text is JetBrains Mono. Without a preload the browser only
-			// discovers the file after parsing the stylesheet.
+			// Body and display text is Geist, labels are JetBrains Mono. Without
+			// a preload the browser only discovers them after the stylesheet.
+			{
+				rel: "preload",
+				href: "/fonts/geist/geist-latin-wght-normal.woff2",
+				as: "font",
+				type: "font/woff2",
+				crossOrigin: "anonymous",
+			},
+			{
+				rel: "preload",
+				href: "/fonts/instrument-serif/instrument-serif-latin-400-italic.woff2",
+				as: "font",
+				type: "font/woff2",
+				crossOrigin: "anonymous",
+			},
 			{
 				rel: "preload",
 				href: "/fonts/jetbrains-mono/jetbrains-mono-v24-latin-variable.woff2",
@@ -172,7 +186,7 @@ function RootDocument({
 						currentPath={currentPath}
 						isDesktop={isDesktop}
 					/>
-					<div className="flex min-h-screen w-screen flex-col items-center justify-between pt-16">
+					<div className="flex min-h-screen w-screen flex-col items-center justify-between">
 						{children}
 						<Footer currentPath={currentPath} />
 					</div>

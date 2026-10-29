@@ -1,7 +1,7 @@
 import type { ReactNode } from "react"
 import { cn } from "#/lib/utils"
 
-/** Wrapper for page content: clears nav (h-16), consistent background and spacing. */
+/** Wrapper for inner pages: clears the fixed bar and sets the site gutter. */
 export function PageLayout({
 	children,
 	className,
@@ -10,13 +10,13 @@ export function PageLayout({
 	className?: string
 }) {
 	return (
-		<div
+		<main
 			className={cn(
-				"flex w-full max-w-6xl flex-col gap-4 bg-background px-4 pt-8 pb-4 text-foreground",
+				"shell flex flex-col gap-12 pt-28 text-foreground md:gap-16 md:pt-36",
 				className,
 			)}
 		>
 			{children}
-		</div>
+		</main>
 	)
 }

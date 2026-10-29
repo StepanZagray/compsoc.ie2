@@ -5,27 +5,16 @@ import {
 	useEffect,
 	useRef,
 } from "react"
-import uog from "#/assets/img/university/UoG.jpg?format=webp&w=480;768;1000&as=img"
-import uog2 from "#/assets/img/university/UoG2.jpg?format=webp&w=640;1024;1400&as=img"
+import uog from "#/assets/img/university/UoG.jpg?format=webp&w=640;1024;1600&as=img"
+import uog2 from "#/assets/img/university/UoG2.jpg?format=webp&w=640;1024;1600&as=img"
 import uog3 from "#/assets/img/university/UoG3.jpg?format=webp&w=480;768;1000&as=img"
 import uog4 from "#/assets/img/university/UoG4.jpg?format=webp&w=480;768;1000&as=img"
-import { sectionStyle } from "#/constants/section-variants"
 import {
 	type SectionId,
 	useActiveSection,
 } from "#/contexts/active-section"
 import { useWindowEnter } from "#/hooks/useWindowEnter"
-import { prefersReducedMotion } from "#/lib/motion"
 import { cn } from "#/lib/utils"
-
-type SectionMotionProps = {
-	activeVariant: { borderColor: string; opacity: number }
-	inactiveVariant: { borderColor: string; opacity: number }
-	transition: {
-		duration: number
-		ease: [number, number, number, number]
-	}
-}
 
 type Picture = {
 	src: string
@@ -34,306 +23,282 @@ type Picture = {
 	h: number
 }
 
-const WIDE =
-	"(min-width: 1024px) 66vw, (min-width: 768px) 50vw, 100vw"
-const NARROW =
-	"(min-width: 1024px) 33vw, (min-width: 768px) 50vw, 100vw"
+const at = (i: number) => ({ "--i": i }) as CSSProperties
 
-/**
- * About is a Hyprland workspace: small terminals `cat`-ing each part of the
- * story, tiled with image-viewer windows. Each row is its own section, so the
- * page's active-section logic handles it like any other window: the active
- * row is at full opacity and its terminal has the accent border.
- */
-const AboutSection = (props: SectionMotionProps) => (
-	<>
-		<AboutRow id="about-who" {...props}>
-			{(active) => (
-				<>
-					<TerminalTile
-						file="who-we-are.md"
-						title="Who we are"
-						focused={active}
-					>
-						CompSoc is University of Galway's Computer and
-						Networking Society. We host events for
-						everything computing related from how to setup
-						your own blog to System Administration and
-						Programming Tutorials. We also host a number of
-						services on our Society run servers for our
-						members. CompSoc is the oldest computer-related
-						society in Ireland, while many Alumni believe it
-						was much earlier, was formally established in
-						1977 during the days that the University was
-						known as UCG.
-					</TerminalTile>
-					<ImageTile
-						picture={uog2}
-						name="campus-aerial.jpg"
-						sizes={WIDE}
-						alt="University of Galway campus from the air"
-						className="lg:col-span-2"
-					/>
-				</>
-			)}
-		</AboutRow>
-
-		<AboutRow id="about-mission" {...props}>
-			{(active) => (
-				<>
-					<ImageTile
-						picture={uog3}
-						name="blossom.jpg"
-						sizes={NARROW}
-						alt="Cherry blossom on campus"
-						className="hidden lg:block"
-					/>
-					<TerminalTile
-						file="mission.md"
-						title="Our mission"
-						focused={active}
-					>
-						CompSoc's main goal is to try and foster a love
-						and passion for all things technology related in
-						University of Galway. We host a wide variety of
-						events to work towards this goal, including
-						workshops about Linux, hardware and programming.
-						Our aims is to "promote and increase awareness
-						of electronic communication and related computer
-						systems, a forum to discuss and gain experience
-						in computer networking and systems and to help
-						educate people in the usage of Internet
-						utilities and resources".
-					</TerminalTile>
-					<ImageTile
-						picture={uog4}
-						name="grounds.jpg"
-						sizes={NARROW}
-						alt="University of Galway grounds"
-					/>
-				</>
-			)}
-		</AboutRow>
-
-		<AboutRow id="about-constitution" {...props}>
-			{(active) => (
-				<>
-					<ImageTile
-						picture={uog}
-						name="quadrangle.jpg"
-						sizes={WIDE}
-						alt="University of Galway Quadrangle"
-						// After the text on phones; beside it (first) from md up.
-						className="max-md:order-last lg:col-span-2"
-					/>
-					<TerminalTile
-						file="constitution.md"
-						title="Our constitution"
-						focused={active}
-					>
-						You can{" "}
-						<Link
-							className="font-semibold text-accent underline underline-offset-2 transition-colors hover:text-accent/80"
-							to="/constitution/"
-						>
-							read the CompSoc constitution
-						</Link>
-						, as ratified by the USCG (
-						<span className="italic">
-							"University Societies Coordination Group"
-						</span>
-						) on 27th May, 2022.
-					</TerminalTile>
-				</>
-			)}
-		</AboutRow>
-	</>
-)
-
-/** One row of the About workspace, registered as its own section. */
-function AboutRow({
-	id,
-	activeVariant,
-	inactiveVariant,
-	transition,
-	children,
-}: SectionMotionProps & {
-	id: SectionId
-	children: (active: boolean) => ReactNode
-}) {
+/** Registers a block with the active-section logic and arms its reveal. */
+function useSection(id: SectionId) {
 	const ref = useRef<HTMLElement>(null)
-	const {
-		activeSectionId,
-		registerSection,
-		setTapOverride,
-	} = useActiveSection()
-	const active = activeSectionId === id
-	const { opacity, transition: fade } = sectionStyle(
-		active,
-		activeVariant,
-		inactiveVariant,
-		transition,
-	)
-
+	const { registerSection } = useActiveSection()
 	useEffect(
 		() => registerSection(id, ref),
 		[registerSection, id],
 	)
-	useWindowEnter(ref)
+	useWindowEnter(ref, 0.12)
+	return ref
+}
 
+/** A section's running head: number and name, and the command it "ran". */
+export function SectionHead({
+	index,
+	title,
+	command,
+}: {
+	index: string
+	title: string
+	command: string
+}) {
 	return (
-		<section
-			ref={ref}
-			className="scroll-window relative z-10 mb-4 w-full px-4"
-			onTouchEnd={() => setTapOverride(id)}
-		>
-			{/* Dimming lives here, not on the section: the section's opacity
-			    belongs to the scroll popin (.scroll-window). */}
-			<div
-				className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3"
-				style={{ opacity, transition: fade }}
-			>
-				{children(active)}
-			</div>
-		</section>
+		<div className="label fade-up flex items-center justify-between gap-4 border-border border-b pb-4 text-muted-foreground">
+			<span>
+				({index}){" "}
+				<span className="text-foreground">{title}</span>
+			</span>
+			<span className="truncate">
+				<span className="text-accent">~ ❯</span> {command}
+			</span>
+		</div>
 	)
 }
 
 /**
- * A small terminal window that has just run `cat <file>`.
- *
- * The first time it scrolls into view it replays that: the command is typed,
- * then the file prints (.tile[data-reveal] in styles.css). Only tiles still below
- * the fold after hydration are armed, so nothing already on screen, in the
- * prerendered page or under reduced motion, is ever hidden.
+ * Words that rise out of their own masks one after another. Pass a string;
+ * `*word*` sets that word in the serif italic accent.
  */
-function TerminalTile({
-	file,
-	title,
-	focused = false,
-	className,
-	children,
+function RisingWords({
+	text,
+	start = 0,
 }: {
-	file: string
-	title: string
-	focused?: boolean
-	className?: string
-	children: ReactNode
+	text: string
+	start?: number
 }) {
-	const ref = useRef<HTMLElement>(null)
-	const command = `cat ${file}`
-
-	useEffect(() => {
-		const el = ref.current
-		if (
-			!el ||
-			prefersReducedMotion() ||
-			el.getBoundingClientRect().top < window.innerHeight
-		) {
-			return
-		}
-		el.dataset.reveal = "armed"
-		// Runs once the tile is well into view. Keyed to visibility, not
-		// focus: a jump down the page can skip a row's turn at focus.
-		const observer = new IntersectionObserver(
-			(entries) => {
-				// Well into view: 40% of the tile, or 40% of the screen for a
-				// tile too tall to ever be 40% visible.
-				const seen = entries.some(
-					(entry) =>
-						entry.intersectionRatio >= 0.4 ||
-						entry.intersectionRect.height >=
-							window.innerHeight * 0.4,
-				)
-				if (!seen) return
-				observer.disconnect()
-				el.dataset.reveal = "run"
-			},
-			{ threshold: [0, 0.2, 0.4] },
+	return text.split(" ").map((token, i) => {
+		const accent = token.startsWith("*")
+		const word = token.replaceAll("*", "")
+		return (
+			<span
+				// biome-ignore lint/suspicious/noArrayIndexKey: static copy
+				key={i}
+				className="line-mask rise inline-block! align-top"
+			>
+				<span
+					className={cn(
+						accent && "serif-accent text-accent",
+					)}
+					style={at(start + i * 0.35)}
+				>
+					{word}
+					{" "}
+				</span>
+			</span>
 		)
-		observer.observe(el)
-		return () => {
-			observer.disconnect()
-			delete el.dataset.reveal
-		}
-	}, [])
+	})
+}
+
+const entries: Array<{
+	n: string
+	title: string
+	body: ReactNode
+}> = [
+	{
+		n: "01",
+		title: "Who we are",
+		body: (
+			<>
+				CompSoc is University of Galway's Computer and
+				Networking Society. We host events for everything
+				computing related, from setting up your own blog to
+				system administration and programming tutorials, and
+				run a number of services on our own servers for our
+				members. Formally established in 1977, when the
+				University was still UCG, it's the oldest
+				computer-related society in Ireland, though many
+				alumni believe it goes back further still.
+			</>
+		),
+	},
+	{
+		n: "02",
+		title: "Our mission",
+		body: (
+			<>
+				To foster a love of all things technology at
+				University of Galway, through workshops on Linux,
+				hardware and programming and much more. In the words
+				of our aims: to "promote and increase awareness of
+				electronic communication and related computer
+				systems, a forum to discuss and gain experience in
+				computer networking and systems and to help educate
+				people in the usage of Internet utilities and
+				resources".
+			</>
+		),
+	},
+	{
+		n: "03",
+		title: "Our constitution",
+		body: (
+			<>
+				Everything we do is set down in{" "}
+				<Link
+					className="text-foreground-light text-link transition-colors hover:text-accent"
+					to="/constitution/"
+				>
+					the CompSoc constitution
+				</Link>
+				, as ratified by the USCG (the University Societies
+				Coordination Group) on 27th May, 2022.
+			</>
+		),
+	},
+]
+
+/**
+ * About: a statement set large, the three things to know in numbered
+ * columns, and the campus in a loose, asymmetric gallery.
+ */
+const AboutSection = () => {
+	const statementRef = useSection("about-who")
+	const entriesRef = useSection("about-mission")
+	const galleryRef = useSection("about-constitution")
 
 	return (
-		<article
-			ref={ref}
-			className={cn(
-				"tile rounded-md border-2 bg-background/80 p-4 md:p-6",
-				className,
-			)}
-			data-focused={focused || undefined}
-			style={{ "--chars": command.length } as CSSProperties}
-		>
-			<p className="text-muted-foreground text-sm">
-				<span className="text-accent">~ ❯</span>{" "}
-				<span className="reveal-type inline-block overflow-hidden whitespace-nowrap align-bottom">
-					{command}
-				</span>
-			</p>
-			{/* Rendered the way glow shows markdown: the heading keeps its hashes. */}
-			<h2 className="reveal-print heading-2 mt-4 mb-2">
-				<span className="text-accent" aria-hidden>
-					##{" "}
-				</span>
-				{title}
-			</h2>
-			<p
-				className="reveal-print text-muted-foreground text-sm leading-7"
-				style={{ "--i": 1 } as CSSProperties}
+		<div id="about" className="w-full scroll-mt-16">
+			<section
+				ref={statementRef}
+				className="reveal shell pt-24 md:pt-40"
 			>
-				{children}
-			</p>
-		</article>
+				<SectionHead
+					index="02"
+					title="About"
+					command="cat who-we-are.md"
+				/>
+				<p className="display mt-12 max-w-[22ch] text-[clamp(2.25rem,5.4vw,5.75rem)] text-foreground-light leading-[0.98] md:mt-20">
+					<RisingWords text="Since 1977, the place in Galway where the *curious* come to break things, build things, and learn how computers *really* work." />
+				</p>
+			</section>
+
+			<section
+				ref={entriesRef}
+				className="reveal shell mt-20 md:mt-32"
+			>
+				<div className="grid gap-12 md:grid-cols-12 md:gap-6">
+					<p
+						className="label fade-up text-muted-foreground md:col-span-3"
+						style={at(0)}
+					>
+						Est. 1977 · UCG
+						<br />
+						Galway, Ireland
+					</p>
+					{entries.map((entry, i) => (
+						<article
+							key={entry.n}
+							className="fade-up border-border border-t pt-5 md:col-span-3"
+							style={at(i + 1)}
+						>
+							<p className="label text-accent">{entry.n}</p>
+							<h3 className="heading-2 mt-6 text-foreground-light">
+								{entry.title}
+							</h3>
+							<p className="mt-4 text-[0.9375rem] text-muted-foreground leading-relaxed">
+								{entry.body}
+							</p>
+						</article>
+					))}
+				</div>
+			</section>
+
+			<section
+				ref={galleryRef}
+				className="reveal shell mt-24 md:mt-40"
+				aria-label="Campus"
+			>
+				<div className="grid grid-cols-2 gap-3 md:grid-cols-12 md:gap-5">
+					<Photo
+						picture={uog2}
+						alt="University of Galway campus from the air"
+						caption="Campus, from the air"
+						fig="01"
+						sizes="(min-width: 768px) 58vw, 100vw"
+						className="col-span-2 aspect-[4/3] md:col-span-7"
+						i={0}
+					/>
+					<Photo
+						picture={uog3}
+						alt="Cherry blossom on campus at night"
+						caption="Blossom, by night"
+						fig="02"
+						sizes="(min-width: 768px) 33vw, 50vw"
+						className="aspect-[3/4] md:col-span-4 md:col-start-9 md:mt-32"
+						i={1}
+					/>
+					<Photo
+						picture={uog4}
+						alt="University of Galway grounds"
+						caption="The grounds"
+						fig="03"
+						sizes="(min-width: 768px) 25vw, 50vw"
+						className="aspect-[3/4] md:col-span-3 md:col-start-2 md:-mt-10"
+						i={2}
+					/>
+					<Photo
+						picture={uog}
+						alt="The Quadrangle, University of Galway"
+						caption="The Quadrangle"
+						fig="04"
+						sizes="(min-width: 768px) 58vw, 100vw"
+						className="col-span-2 aspect-[16/10] md:col-span-7 md:col-start-6 md:mt-24"
+						i={3}
+					/>
+				</div>
+			</section>
+		</div>
 	)
 }
 
-/** An image viewer window: nothing but the picture. */
-function ImageTile({
+/** A photo that opens like a shutter, drifts with the scroll, and is captioned like a figure. */
+function Photo({
 	picture,
-	name,
-	sizes,
 	alt,
+	caption,
+	fig,
+	sizes,
 	className,
+	i,
 }: {
 	picture: Picture
-	/** Shown as the viewer's title, like imv's. */
-	name: string
-	sizes: string
 	alt: string
+	caption: string
+	fig: string
+	sizes: string
 	className?: string
+	i: number
 }) {
 	return (
 		<figure
-			className={cn(
-				"tile group/image relative aspect-4/3 overflow-hidden rounded-md border-2 md:aspect-auto md:min-h-64",
-				className,
-			)}
+			className={cn("group/photo flex flex-col", className)}
 		>
-			<img
-				src={picture.src}
-				srcSet={picture.srcset}
-				sizes={sizes}
-				width={picture.w}
-				height={picture.h}
-				alt={alt}
-				loading="lazy"
-				decoding="async"
-				className="absolute inset-0 h-full w-full object-cover transition-transform duration-1000 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover/image:scale-[1.04] motion-reduce:transition-none"
-			/>
-			{/* Tones the photos down to sit in the dark theme. */}
 			<div
-				className="pointer-events-none absolute inset-0 bg-black/25 transition-colors duration-500 group-hover/image:bg-black/10"
-				aria-hidden
-			/>
-			<figcaption
-				className="absolute bottom-3 left-3 rounded-sm bg-background/80 px-2 py-0.5 text-muted-foreground text-xs backdrop-blur-sm"
-				aria-hidden
+				className="shutter relative min-h-0 flex-1 overflow-hidden rounded-sm bg-muted"
+				style={at(i)}
 			>
-				{name}
+				<div className="parallax absolute inset-x-0 -inset-y-[8%]">
+					<img
+						src={picture.src}
+						srcSet={picture.srcset}
+						sizes={sizes}
+						width={picture.w}
+						height={picture.h}
+						alt={alt}
+						loading="lazy"
+						decoding="async"
+						className="h-full w-full object-cover grayscale-[0.35] transition-[filter,scale] duration-1000 ease-(--ease-out-expo) group-hover/photo:scale-[1.03] group-hover/photo:grayscale-0 motion-reduce:transition-none"
+					/>
+				</div>
+			</div>
+			<figcaption className="label mt-3 flex justify-between text-muted-foreground">
+				<span>{caption}</span>
+				<span>fig. {fig}</span>
 			</figcaption>
 		</figure>
 	)

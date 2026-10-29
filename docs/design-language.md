@@ -1,0 +1,42 @@
+# Design language
+
+The site is an editorial, poster-like dark design with a terminal voice.
+"Print magazine meets shell prompt." Every page should feel composed, quiet and
+confident: big type, hairlines, lots of space, very few colours.
+
+## Palette (`src/styles.css`, `.dark`)
+
+- `background` near-black ink, `foreground` warm paper, `foreground-light` brighter paper (headlines, primary text).
+- `muted-foreground` for secondary text. `border` hairlines (1px, never 2px). `border-secondary` for a hairline that needs to show more.
+- `accent` (CompSoc blue) is the only colour. Use it sparingly: the serif accent word, the prompt `~ ❯`, index numbers, a dot for the current item.
+- No cards with fills and thick borders. Separate things with hairline rules (`border-t`, `border-l`) and space.
+
+## Type
+
+- **Geist** (`font-sans`, default) for everything readable.
+- **Instrument Serif italic** (`serif-accent` utility) for one or two accent words inside a display headline, in `text-accent`. Never for body copy.
+- **JetBrains Mono** via the `label` utility (11px mono caps, tracked) for metadata: section heads, counts, dates, captions, prompts. This is the terminal voice.
+- Utilities: `display` (poster type, tight tracking, leading 0.88), `heading-1/2/3`, `label`, `serif-accent`, `shell` (page container + gutter).
+- Big sizes are fluid: `text-[clamp(3rem,8vw,8rem)]`.
+
+## Layout
+
+- `shell` for the container. A 12-column grid (`md:grid-cols-12`) with a left label column (`md:col-span-3`) and content to the right is the default composition.
+- Section running head: `SectionHead` in `src/components/sections/Home/AboutSection.tsx` — `(02) About ........ ~ ❯ cat who-we-are.md` over a hairline.
+- Inner pages open with `PageTitle` (`src/components/ui/page-title.tsx`) inside `PageLayout` (`src/layouts/PageLayout.tsx`). `PageTitle` takes `title`, optional serif `accent` line, `subtitle`, `index`, `command`, `aside`.
+- Lists are rows separated by hairlines (like a table of contents or an index), with mono metadata on one side, not grids of boxed cards.
+
+## Motion (CSS first)
+
+- Masked line reveal: wrap a line in `<span class="line-mask rise"><span style="--i:n">…</span></span>`. Inside `.page-enter` (PageTitle) it plays on mount; inside a `.reveal` element armed by `useWindowEnter(ref)` it plays when scrolled into view.
+- `.fade-up` (with `--i` stagger) fades and lifts, in the same two contexts.
+- `.shutter` (on an image frame) wipes open; `.parallax` (on an image wrapper) drifts with scroll.
+- `RollText` (`src/components/ui/roll-text.tsx`) — the hover roll for links and buttons; put `group/roll` on the link.
+- Curves: `ease-(--ease-out-expo)` for travel, durations 500–1300ms. Hover colour changes 300–500ms.
+- Everything respects `prefers-reduced-motion`.
+
+## Components
+
+- Primary action: pill `rounded-full bg-foreground-light text-background` with a round arrow badge (`ArrowUpRight` from lucide); hover → `bg-accent`. See `JoinButton` in `HeroSection.tsx`.
+- Secondary: round outline `border border-border rounded-full`, hover fills `bg-foreground-light text-background`.
+- Text links in copy: `text-link` class (hairline underline that withdraws on hover).

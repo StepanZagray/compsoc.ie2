@@ -1,3 +1,4 @@
+import { ArrowDown, ArrowUpRight } from "lucide-react"
 import {
 	type CSSProperties,
 	type ReactNode,
@@ -6,50 +7,42 @@ import {
 	useRef,
 	useState,
 } from "react"
-import wallpaper from "#/assets/img/university/UoG.jpg?format=webp&w=640;1024;1440&quality=60&as=img"
 import { DiscordIcon } from "#/components/icons/DiscordIcon"
 import { InstagramIcon } from "#/components/icons/InstagramIcon"
-import { sectionStyle } from "#/constants/section-variants"
+import { RollText } from "#/components/ui/roll-text"
 import { useActiveSection } from "#/contexts/active-section"
 import { useIsHydrating } from "#/hooks/useIsHydrating"
 import { useLogoFlight } from "#/hooks/useLogoFlight"
 import { useMagnetic } from "#/hooks/useMagnetic"
 import { useTypewriter } from "#/hooks/useTypewriter"
-import {
-	loadMotion,
-	prefersReducedMotion,
-} from "#/lib/motion"
+import { prefersReducedMotion } from "#/lib/motion"
 import { cn } from "#/lib/utils"
 import { ASCII_LOGO, ASCII_LOGO_COLS } from "./ascii-logo"
 
-/** Output "prints" one terminal row at a time; see .intro-print in styles.css. */
+/** The logo "prints" one terminal row at a time; see .intro-print in styles.css. */
 const row = (n: number) => ({ "--row": n }) as CSSProperties
+/** Stagger index for the intro's rises and fades. */
+const at = (i: number) => ({ "--i": i }) as CSSProperties
 
-/** When a button's entry sweep starts, in output rows. */
-const sweepAt = (n: number) =>
-	({ "--sweep-row": n }) as CSSProperties
+const JOIN_URL =
+	"https://socs.universityofgalway.ie/societies/compsoc"
 
-type SectionMotionProps = {
-	activeVariant: { borderColor: string; opacity: number }
-	inactiveVariant: { borderColor: string; opacity: number }
-	transition: {
-		duration: number
-		ease: [number, number, number, number]
-	}
-}
-
-const HeroSection = ({
-	activeVariant,
-	inactiveVariant,
-	transition,
-}: SectionMotionProps) => {
+/**
+ * The home hero: a poster. A row of terminal metadata, the pixel logo (which
+ * later flies up into the bar, see useLogoFlight), and the society's name set
+ * as large as the screen allows, with the rotating word in the serif italic.
+ * The ground is ink with a faint dot grid and a soft light that follows the
+ * pointer.
+ */
+const HeroSection = () => {
 	const sectionRef = useRef<HTMLElement>(null)
 	const {
 		activeSectionId,
 		registerSection,
 		setTapOverride,
 	} = useActiveSection()
-	const active = activeSectionId === "hero"
+	const active =
+		activeSectionId === "hero" || activeSectionId === null
 
 	useEffect(
 		() => registerSection("hero", sectionRef),
@@ -62,74 +55,36 @@ const HeroSection = ({
 	const hydrating = useIsHydrating()
 	const [intro] = useState(hydrating)
 
-	// Start downloading motion now; the CSS intro covers the wait. Once it's
-	// here, the wallpaper drifts toward the pointer on a spring (mouse/trackpad only).
-	const photoRef = useRef<HTMLImageElement>(null)
+	// The light follows the pointer (mouse/trackpad only), one write per frame.
 	useEffect(() => {
 		const section = sectionRef.current
-		const photo = photoRef.current
-		// Nothing on the page animates with motion under reduced motion.
-		if (prefersReducedMotion()) return
-		const motionReady = loadMotion()
 		if (
 			!section ||
-			!photo ||
+			prefersReducedMotion() ||
 			!window.matchMedia(
 				"(hover: hover) and (pointer: fine)",
 			).matches
 		) {
 			return
 		}
-
-		// scale-105 leaves 2.5% of the height spare on each side; 12px stays
-		// inside that down to a ~500px tall hero.
-		const MAX_SHIFT_PX = 12
-		const spring = {
-			type: "spring",
-			stiffness: 60,
-			damping: 18,
-			mass: 1,
-		} as const
-		const controller = new AbortController()
-
-		motionReady
-			.then(({ animate }) => {
-				if (controller.signal.aborted) return
-				let current: { stop: () => void } | undefined
-				const drift = (x: number, y: number) => {
-					current = animate(photo, { x, y }, spring)
-				}
-				controller.signal.addEventListener("abort", () =>
-					current?.stop(),
-				)
-				section.addEventListener(
-					"pointermove",
-					(event) => {
-						const rect = section.getBoundingClientRect()
-						const dx =
-							(event.clientX - rect.left) / rect.width - 0.5
-						const dy =
-							(event.clientY - rect.top) / rect.height - 0.5
-						drift(
-							-dx * 2 * MAX_SHIFT_PX,
-							-dy * 2 * MAX_SHIFT_PX,
-						)
-					},
-					{ signal: controller.signal },
-				)
-				section.addEventListener(
-					"pointerleave",
-					() => drift(0, 0),
-					{
-						signal: controller.signal,
-					},
-				)
+		let frame = 0
+		let x = 0
+		let y = 0
+		const onMove = (event: PointerEvent) => {
+			const rect = section.getBoundingClientRect()
+			x = event.clientX - rect.left
+			y = event.clientY - rect.top
+			frame ||= requestAnimationFrame(() => {
+				frame = 0
+				section.style.setProperty("--mx", `${x}px`)
+				section.style.setProperty("--my", `${y}px`)
 			})
-			.catch(() => {
-				// Motion failed to load: the wallpaper just stays still.
-			})
-
-		return () => controller.abort()
+		}
+		section.addEventListener("pointermove", onMove)
+		return () => {
+			cancelAnimationFrame(frame)
+			section.removeEventListener("pointermove", onMove)
+		}
 	}, [])
 
 	const word = useTypewriter(
@@ -141,176 +96,152 @@ const HeroSection = ({
 			"Cybersecurity",
 		],
 		75,
-		1600,
+		1800,
 		active,
 	)
 	const logoRef = useRef<SVGSVGElement>(null)
 	useLogoFlight(logoRef)
 
-	const windowStyle = sectionStyle(
-		active,
-		activeVariant,
-		inactiveVariant,
-		transition,
-	)
-	// An unfocused window dims as a whole, text included (Hyprland's
-	// inactive_opacity). The blur layer is left out: fading it would weaken the
-	// blur itself rather than dim anything.
-	const contentStyle: CSSProperties = {
-		opacity: windowStyle.opacity,
-		transition: windowStyle.transition,
-	}
-
 	return (
 		<section
 			ref={sectionRef}
 			className={cn(
-				"relative flex h-[calc(100vh-4rem)] w-full items-center justify-center overflow-hidden",
+				"relative flex min-h-[40rem] w-full flex-col overflow-hidden pt-16 md:h-svh md:min-h-[44rem]",
 				intro && "intro",
 			)}
+			style={
+				{
+					"--mx": "70%",
+					"--my": "30%",
+				} as CSSProperties
+			}
 			onTouchEnd={() => setTapOverride("hero")}
 		>
-			{/* The desktop: wallpaper showing through the gaps and the blur. */}
+			{/* The ground: a dot grid, faded out toward the edges, and a soft
+			    light that follows the pointer. */}
 			<div
-				className="pointer-events-none absolute inset-0 overflow-hidden"
-				style={{
-					maskImage:
-						"linear-gradient(to bottom, black 70%, transparent)",
-				}}
+				className="pointer-events-none absolute inset-0"
 				aria-hidden
 			>
-				<img
-					ref={photoRef}
-					src={wallpaper.src}
-					srcSet={wallpaper.srcset}
-					sizes="100vw"
-					width={wallpaper.w}
-					height={wallpaper.h}
-					alt=""
-					fetchPriority="high"
-					decoding="async"
-					className="h-full w-full scale-105 select-none object-cover opacity-50"
+				<div
+					className="absolute inset-0 opacity-[0.35]"
+					style={{
+						backgroundImage:
+							"radial-gradient(circle at 1px 1px, var(--border-secondary) 1px, transparent 0)",
+						backgroundSize: "28px 28px",
+						maskImage:
+							"radial-gradient(ellipse 80% 70% at 50% 40%, black, transparent 85%)",
+					}}
+				/>
+				<div
+					className="absolute inset-0 transition-[background] duration-300"
+					style={{
+						background:
+							"radial-gradient(600px circle at var(--mx) var(--my), color-mix(in oklch, var(--accent) 14%, transparent), transparent 70%)",
+					}}
 				/>
 			</div>
 
-			{/* Terminal window, tiled to fill the hero with 1rem gaps. */}
-			<div className="intro-window absolute top-1/2 left-1/2 z-10 h-[calc(100%-2rem)] w-[calc(100vw-2rem)] -translate-x-1/2 -translate-y-1/2">
-				<div
-					className="absolute inset-0 rounded-md backdrop-blur-sm"
-					aria-hidden
-				/>
-				<div
-					className="absolute inset-0 rounded-md bg-background/60 shadow-2xl"
-					style={windowStyle}
-					aria-hidden
-				/>
-				<div
-					className="pointer-events-none absolute inset-0 z-20 rounded-md border-2"
-					style={windowStyle}
-					aria-hidden
-				/>
-
-				<p
-					className="absolute top-4 left-4 z-10 text-sm md:top-5 md:left-5 md:text-base"
-					style={contentStyle}
-				>
-					<span className="text-accent">~ ❯</span>{" "}
-					<span className="intro-command inline-block overflow-hidden whitespace-nowrap align-bottom">
-						compsoc
+			<div className="shell relative flex flex-1 flex-col">
+				{/* Metadata row. */}
+				<div className="label intro-fade grid grid-cols-2 items-center gap-4 border-border border-b py-4 text-muted-foreground md:grid-cols-12">
+					<span className="md:col-span-3">
+						(01){" "}
+						<span className="text-foreground">Index</span>
 					</span>
-					<Cursor className="intro-command-cursor" />
-				</p>
+					<span className="hidden md:col-span-5 md:block">
+						Ireland's oldest computer society — est. 1977
+					</span>
+					<span className="flex items-center justify-end gap-2 md:col-span-4">
+						<span className="text-accent">~ ❯</span>
+						<span className="intro-command inline-block overflow-hidden whitespace-nowrap align-bottom text-foreground">
+							compsoc
+						</span>
+						<Cursor className="intro-command-cursor" />
+					</span>
+				</div>
 
-				<div
-					className="relative z-10 flex h-full items-center justify-center px-4 md:px-8"
-					style={contentStyle}
-				>
-					{/* Phones: a centred stack, logo on top, printed top to bottom (the
-					    info column's rows come after the logo's 17). From md: fastfetch's
-					    logo beside left-aligned info. */}
-					<div className="flex flex-col items-center gap-7 md:flex-row md:gap-10 lg:gap-14">
+				<div className="flex flex-1 flex-col justify-between gap-10 pt-8 pb-8 md:pt-10">
+					{/* Logo and standfirst. */}
+					<div className="grid items-start gap-8 md:grid-cols-12">
 						<AsciiLogo
 							ref={logoRef}
-							className="shrink-0 text-[0.6875rem] md:text-[0.8125rem] lg:text-[0.9375rem]"
+							className="shrink-0 text-[0.5rem] md:col-span-4 md:text-[0.5625rem] lg:text-[0.625rem]"
 						/>
+						<p
+							className="intro-fade max-w-md text-balance text-lg text-muted-foreground leading-snug md:col-span-5 md:col-start-8 md:text-xl"
+							style={at(4)}
+						>
+							Workshops, hackathons, Capture the Flag and
+							our own servers — run by students, for{" "}
+							<span className="text-foreground-light">
+								anyone curious about computers
+							</span>
+							.
+						</p>
+					</div>
 
-						<div className="min-w-0 text-sm max-md:text-center md:text-base max-md:[--row-offset:17]">
-							<p
-								className="intro-print text-accent max-md:hidden"
-								style={row(0)}
-							>
-								compsoc
-								<span className="text-foreground">@</span>
-								galway
-							</p>
-							<p
-								className="intro-print text-muted-foreground max-md:hidden"
-								style={row(1)}
+					{/* The name. Each line rises out of its own mask; the
+					    rotating word has a line to itself so its changing
+					    length can't reflow anything. */}
+					<div>
+						<h1 className="display text-foreground-light">
+							<span className="line-mask rise text-[clamp(1.75rem,4.2vw,4.25rem)] tracking-[-0.035em]">
+								<span>University of Galway's</span>
+							</span>
+							<span className="sr-only">
+								Computer Society
+							</span>
+							<span
+								className="line-mask rise text-[clamp(4rem,16.5vw,9.5rem)] md:text-[min(13vw,22vh)]"
 								aria-hidden
 							>
-								──────────────
-							</p>
-							{/* Never wraps: sizes are fluid where space is tight. On phones
-							    "University of Galway's" steps down to an eyebrow and
-							    "Computer Society" carries the weight, the rotating word on
-							    its own line so its changing length can't reflow anything. */}
-							<h1 className="whitespace-nowrap font-bold text-[min(2.75rem,10.5vw)]/[1.1] tracking-tight md:mt-3 md:text-[min(2.25rem,3.4vw)]/tight lg:text-[min(3.75rem,4.1vw)]/[1.12]">
-								<span
-									className="intro-print block max-md:mb-2 max-md:font-medium max-md:text-lg max-md:text-muted-foreground max-md:tracking-normal"
-									style={row(2)}
-								>
-									University of Galway's
-								</span>
-								<span className="sr-only">
-									Computer Society
-								</span>
-								<span
-									className="intro-print block"
-									style={row(4)}
-									aria-hidden
-								>
-									<span className="text-accent max-md:block max-md:min-h-lh">
+								<span style={at(1)}>
+									<span className="serif-accent pr-[0.06em] text-accent">
 										{word}
-									</span>{" "}
-									<span className="max-md:block">
-										Society
 									</span>
+									<span className="ml-[0.04em] inline-block h-[0.72em] w-[0.06em] translate-y-[0.04em] cursor-blink bg-accent" />
 								</span>
-							</h1>
+							</span>
+							<span
+								className="line-mask rise text-[clamp(4rem,16.5vw,9.5rem)] md:-mt-[0.06em] md:text-right md:text-[min(13vw,22vh)]"
+								aria-hidden
+							>
+								<span style={at(2)}>Society</span>
+							</span>
+						</h1>
 
-							<div className="mt-6 flex items-center gap-2 max-md:mt-8 max-md:justify-center">
-								<JoinButton active={active} />
+						<div
+							className="intro-fade mt-8 flex flex-wrap items-center justify-between gap-6 border-border border-t pt-6 md:mt-10"
+							style={at(6)}
+						>
+							<div className="flex items-center gap-2">
+								<JoinButton />
 								<IconLink
 									href="https://instagram.com/compsocgalway/"
 									label="Instagram"
-									sweepRow={9}
 								>
-									<InstagramIcon className="size-5" />
+									<InstagramIcon className="size-[1.125rem]" />
 								</IconLink>
 								<IconLink
 									href="https://discord.compsoc.ie/"
 									label="Discord"
-									sweepRow={11}
 								>
-									<DiscordIcon className="size-5" />
+									<DiscordIcon className="size-[1.125rem]" />
 								</IconLink>
 							</div>
+							<a
+								href="#about"
+								className="label group/roll hidden items-center gap-3 text-muted-foreground transition-colors hover:text-foreground-light sm:flex"
+							>
+								<RollText>Scroll to explore</RollText>
+								<span className="flex size-9 items-center justify-center rounded-full border border-border">
+									<ArrowDown className="size-3.5 animate-bounce motion-reduce:animate-none" />
+								</span>
+							</a>
 						</div>
 					</div>
 				</div>
-
-				<p
-					className="intro-print absolute bottom-4 left-4 z-10 text-sm md:bottom-5 md:left-5 md:text-base max-md:[--row-offset:12]"
-					style={{ ...row(17), ...contentStyle }}
-					aria-hidden
-				>
-					<span className="text-accent">~ ❯</span>{" "}
-					<Cursor
-						hollow={!active}
-						// Only a focused terminal blinks its cursor.
-						className={cn(active && "cursor-blink")}
-					/>
-				</p>
 			</div>
 		</section>
 	)
@@ -436,76 +367,25 @@ function Cursor({
 	)
 }
 
-/**
- * Skewed slab that slides in on hover. Shared by the CTA and the icon links so
- * the row reads as one set of controls.
- */
-function HoverSlab({ group }: { group: "join" | "icon" }) {
-	return (
-		<span
-			aria-hidden
-			className={cn(
-				"intro-covered absolute inset-y-0 -right-3 -left-3 -translate-x-full skew-x-[-20deg] bg-primary",
-				"transition-transform duration-350 ease-[cubic-bezier(0.25,0.1,0.25,1)] motion-reduce:transition-none",
-				group === "join"
-					? "group-hover/join:translate-x-0 group-focus-visible/join:translate-x-0"
-					: "group-hover/icon:translate-x-0 group-focus-visible/icon:translate-x-0",
-			)}
-		/>
-	)
-}
-
-/** Entry sweep: the same slab passes over the button and uncovers it. */
-function EntrySweep() {
-	return (
-		<span
-			aria-hidden
-			className="intro-sweep absolute inset-y-0 -right-3 -left-3 z-20 skew-x-[-20deg] bg-primary"
-		/>
-	)
-}
-
-/**
- * The call to action. Its glow breathes only while the hero is the focused
- * window; when focus moves on it pauses where it is, and picks up from there
- * when the hero is focused again.
- */
-function JoinButton({ active }: { active: boolean }) {
+/** The call to action: a pill that leans toward the pointer. */
+function JoinButton() {
 	const ref = useRef<HTMLAnchorElement>(null)
-	// Kept small: the buttons sit 8px apart and must never overlap.
-	useMagnetic(ref, 0.07)
+	useMagnetic(ref, 0.12)
 	return (
 		<a
 			ref={ref}
-			href="https://socs.universityofgalway.ie/societies/compsoc"
+			href={JOIN_URL}
 			target="_blank"
 			rel="noopener noreferrer"
 			className={cn(
-				"group/join relative inline-flex h-12 w-fit items-center overflow-hidden whitespace-nowrap rounded-md px-4 sm:px-5",
-				"font-bold text-background outline-none",
-				"focus-visible:ring-3 focus-visible:ring-ring/50",
+				"group/roll relative inline-flex h-12 items-center gap-3 overflow-hidden whitespace-nowrap rounded-full bg-foreground-light pr-1.5 pl-5 font-medium text-background outline-none",
+				"transition-colors duration-500 hover:bg-accent focus-visible:ring-3 focus-visible:ring-ring/50",
 			)}
-			style={sweepAt(7)}
 		>
-			{/* Wrapped so the intro's animation doesn't replace the glow's. */}
-			<span
-				aria-hidden
-				className="intro-covered absolute inset-0"
-			>
-				{/* Pulsing glow behind the accent fill */}
-				<span
-					className={cn(
-						"absolute inset-0.5 animate-glow-border rounded-md bg-border-accent motion-reduce:animate-none",
-						!active && "[animation-play-state:paused]",
-					)}
-				/>
-				<span className="absolute inset-0.5 rounded-sm bg-accent" />
+			<RollText>Join the society</RollText>
+			<span className="flex size-9 items-center justify-center rounded-full bg-background text-foreground-light">
+				<ArrowUpRight className="size-4 transition-transform duration-500 ease-(--ease-out-expo) group-hover/roll:rotate-45" />
 			</span>
-			<HoverSlab group="join" />
-			<span className="intro-covered relative z-10">
-				Join the society
-			</span>
-			<EntrySweep />
 		</a>
 	)
 }
@@ -513,16 +393,14 @@ function JoinButton({ active }: { active: boolean }) {
 function IconLink({
 	href,
 	label,
-	sweepRow,
 	children,
 }: {
 	href: string
 	label: string
-	sweepRow: number
 	children: ReactNode
 }) {
 	const ref = useRef<HTMLAnchorElement>(null)
-	useMagnetic(ref, 0.18)
+	useMagnetic(ref, 0.25)
 	return (
 		<a
 			ref={ref}
@@ -531,23 +409,12 @@ function IconLink({
 			rel="noopener noreferrer"
 			aria-label={label}
 			className={cn(
-				"group/icon relative inline-flex size-12 items-center justify-center overflow-hidden rounded-md",
-				"text-foreground outline-none transition-colors duration-350",
-				"hover:text-background focus-visible:text-background focus-visible:ring-3 focus-visible:ring-ring/50",
+				"relative inline-flex size-12 items-center justify-center rounded-full border border-border text-foreground outline-none",
+				"transition-colors duration-500 hover:border-foreground-light hover:bg-foreground-light hover:text-background",
+				"focus-visible:ring-3 focus-visible:ring-ring/50",
 			)}
-			style={sweepAt(sweepRow)}
 		>
-			{/* The frame is a layer, not the link's own border, so the hover slab
-			    slides over it the way it does on the CTA. */}
-			<span
-				aria-hidden
-				className="intro-covered absolute inset-0 rounded-md border-2 border-border bg-background/80 backdrop-blur-sm"
-			/>
-			<HoverSlab group="icon" />
-			<span className="intro-covered relative z-10">
-				{children}
-			</span>
-			<EntrySweep />
+			{children}
 		</a>
 	)
 }

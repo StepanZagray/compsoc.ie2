@@ -5,12 +5,12 @@
  */
 export const sectionVariants = {
 	active: {
-		borderColor: "oklch(0.746 0.16 232.661)",
+		borderColor: "oklch(0.74 0.15 236)",
 		opacity: 1,
 	},
 	inactive: {
-		borderColor: "oklch(0.278 0.033 256.848)",
-		opacity: 0.7,
+		borderColor: "oklch(0.275 0.005 264)",
+		opacity: 0.55,
 	},
 	transition: {
 		duration: 0.3,
