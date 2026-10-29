@@ -1,20 +1,20 @@
 # Design language
 
-The site is an editorial, poster-like dark design with a terminal voice.
-"Print magazine meets shell prompt." Every page should feel composed, quiet and
+The site is a poster-like dark design with a terminal voice and CompSoc's playful Y2K-tech brand (CTF poster: wide slanted type, sky blue, four-point sparkles, the orbit globe). Every page should feel composed, quiet and
 confident: big type, hairlines, lots of space, very few colours.
 
 ## Palette (`src/styles.css`, `.dark`)
 
-- `background` near-black ink, `foreground` warm paper, `foreground-light` brighter paper (headlines, primary text).
+- `background` gray-950, `foreground` gray-100, `foreground-light` white (headlines, primary text).
 - `muted-foreground` for secondary text. `border` hairlines (1px, never 2px). `border-secondary` for a hairline that needs to show more.
+- Colours are the project's existing tokens (Tailwind gray/sky, `src/styles.css`). Do not add new colours.
 - `accent` (CompSoc blue) is the only colour. Use it sparingly: the serif accent word, the prompt `~ ❯`, index numbers, a dot for the current item.
 - No cards with fills and thick borders. Separate things with hairline rules (`border-t`, `border-l`) and space.
 
 ## Type
 
 - **Geist** (`font-sans`, default) for everything readable.
-- **Instrument Serif italic** (`serif-accent` utility) for one or two accent words inside a display headline, in `text-accent`. Never for body copy.
+- **Unbounded** (`display-accent` utility: wide, bold, slanted −12° like the CompSoc CTF wordmark, set at 0.74em) for one or two accent words inside a display headline, in `text-accent`. Never for body copy. The footer wordmark uses it too.
 - **JetBrains Mono** via the `label` utility (11px mono caps, tracked) for metadata: section heads, counts, dates, captions, prompts. This is the terminal voice.
 - Utilities: `display` (poster type, tight tracking, leading 0.88), `heading-1/2/3`, `label`, `serif-accent`, `shell` (page container + gutter).
 - Big sizes are fluid: `text-[clamp(3rem,8vw,8rem)]`.
@@ -48,3 +48,4 @@ Patterns borrowed from award-winning tech sites (Next.js Conf, Vercel Ship, Lusi
 - **Live readout** (Warp's glyph panels, fastfetch): `StatusPanel` in the hero, real build data, including events per year as a block-glyph sparkline (`__EVENT_STATS__.perYear`, from `vite.config.ts`).
 - **Event-first home** (Vercel Ship / Next.js Conf): `UpNextSection` counts down to the next event, or lists the latest three (`__EVENT_STATS__.latest`) when the calendar is empty.
 - **Reactive cursor** (Lusion, Daylight): `CursorRing`, mouse/trackpad only, never replaces the system cursor, off under reduced motion.
+- **Sparkles** (`Sparkle`, `src/components/ui/sparkle.tsx`): the poster's four-point star, optionally twinkling. Used in the hero orbit and the marquee. Keep them sparse.

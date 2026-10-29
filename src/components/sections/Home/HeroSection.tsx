@@ -7,9 +7,11 @@ import {
 	useRef,
 	useState,
 } from "react"
+import logoUrl from "#/assets/img/compsoc/compsoc_logo.png?format=webp&w=400"
 import { DiscordIcon } from "#/components/icons/DiscordIcon"
 import { InstagramIcon } from "#/components/icons/InstagramIcon"
 import { RollText } from "#/components/ui/roll-text"
+import { Sparkle } from "#/components/ui/sparkle"
 import { useActiveSection } from "#/contexts/active-section"
 import { useIsHydrating } from "#/hooks/useIsHydrating"
 import { useLogoFlight } from "#/hooks/useLogoFlight"
@@ -17,11 +19,8 @@ import { useMagnetic } from "#/hooks/useMagnetic"
 import { useTypewriter } from "#/hooks/useTypewriter"
 import { prefersReducedMotion } from "#/lib/motion"
 import { cn } from "#/lib/utils"
-import { ASCII_LOGO, ASCII_LOGO_COLS } from "./ascii-logo"
 import { StatusPanel } from "./StatusPanel"
 
-/** The logo "prints" one terminal row at a time; see .intro-print in styles.css. */
-const row = (n: number) => ({ "--row": n }) as CSSProperties
 /** Stagger index for the intro's rises and fades. */
 const at = (i: number) => ({ "--i": i }) as CSSProperties
 
@@ -100,7 +99,7 @@ const HeroSection = () => {
 		1800,
 		active,
 	)
-	const logoRef = useRef<SVGSVGElement>(null)
+	const logoRef = useRef<HTMLImageElement>(null)
 	useLogoFlight(logoRef)
 
 	return (
@@ -165,9 +164,9 @@ const HeroSection = () => {
 				<div className="flex flex-1 flex-col justify-between gap-8 pt-8 pb-6 md:pt-8">
 					{/* Logo and standfirst. */}
 					<div className="grid items-start gap-8 md:grid-cols-12">
-						<AsciiLogo
-							ref={logoRef}
-							className="shrink-0 text-[0.5rem] md:col-span-4 md:text-[0.5625rem] lg:text-[0.625rem]"
+						<OrbitLogo
+							logoRef={logoRef}
+							className="md:col-span-4"
 						/>
 						<p
 							className="intro-fade max-w-md text-balance text-lg text-muted-foreground leading-snug md:col-span-5 md:col-start-8 md:text-xl lg:col-span-4 lg:col-start-5"
@@ -198,11 +197,11 @@ const HeroSection = () => {
 								Computer Society
 							</span>
 							<span
-								className="line-mask rise text-[clamp(4rem,16.5vw,9.5rem)] md:text-[min(12.5vw,19vh)]"
+								className="line-mask rise text-[clamp(3rem,12.5vw,9.5rem)] md:text-[min(11vw,19vh)]"
 								aria-hidden
 							>
 								<span style={at(1)}>
-									<span className="serif-accent pr-[0.06em] text-accent">
+									<span className="display-accent pr-[0.06em] text-accent">
 										{word}
 									</span>
 									<span className="ml-[0.04em] inline-block h-[0.72em] w-[0.06em] translate-y-[0.04em] cursor-blink bg-accent" />
@@ -252,101 +251,83 @@ const HeroSection = () => {
 	)
 }
 
-type Pixel = "a" | "f" | "_"
-
 /**
- * One row of half-block text as pixel runs: [colour, first column, width,
- * vertical offset within the row (0 for the top half, 0.5 for the bottom)].
+ * The CompSoc hexagon in an orbit, after the CTF poster's globe: a tilted
+ * dashed ring that slowly turns, and sparkles that twinkle around it. The
+ * logo itself is what flies up into the bar (useLogoFlight).
  */
-function rowPixels(
-	runs: ReadonlyArray<readonly [string, string, string]>,
-) {
-	const top: Pixel[] = []
-	const bottom: Pixel[] = []
-	for (const [text, fg, bg] of runs) {
-		for (const char of text) {
-			const [t, b] =
-				char === "█"
-					? [fg, fg]
-					: char === "▀"
-						? [fg, bg]
-						: char === "▄"
-							? [bg, fg]
-							: ["_", "_"]
-			top.push(t as Pixel)
-			bottom.push(b as Pixel)
-		}
-	}
-	const spans = (line: Pixel[]) => {
-		const out: Array<[Pixel, number, number]> = []
-		line.forEach((pixel, x) => {
-			const last = out[out.length - 1]
-			if (
-				last &&
-				last[0] === pixel &&
-				last[1] + last[2] === x
-			) {
-				last[2]++
-			} else if (pixel !== "_") {
-				out.push([pixel, x, 1])
-			}
-		})
-		return out
-	}
-	return [
-		...spans(top).map((span) => [...span, 0] as const),
-		...spans(bottom).map((span) => [...span, 0.5] as const),
-	]
-}
-
-const LOGO_ROWS = ASCII_LOGO.map(rowPixels)
-
-/**
- * The CompSoc logo as a fastfetch "image logo": the half-block art from
- * ascii-logo.ts, drawn as SVG pixels so there are no seams between glyphs.
- * Sized in em to sit exactly on the text grid: each cell is 0.6em x 1em, the
- * JetBrains Mono advance at line-height 1. Each text row prints separately.
- */
-function AsciiLogo({
+function OrbitLogo({
+	logoRef,
 	className,
-	ref,
 }: {
+	logoRef: Ref<HTMLImageElement>
 	className?: string
-	ref?: Ref<SVGSVGElement>
 }) {
-	const width = ASCII_LOGO_COLS * 0.6
 	return (
-		<svg
-			viewBox={`0 0 ${width} ${LOGO_ROWS.length}`}
-			style={{
-				width: `${width}em`,
-				height: `${LOGO_ROWS.length}em`,
-			}}
-			ref={ref}
-			shapeRendering="crispEdges"
-			className={className}
-			aria-hidden
+		<div
+			className={cn(
+				"intro-fade relative flex h-36 w-48 items-center justify-center md:h-44 md:w-60",
+				className,
+			)}
+			style={at(1)}
 		>
-			{LOGO_ROWS.map((pixels, y) => (
-				// biome-ignore lint/suspicious/noArrayIndexKey: static generated art
-				<g key={y} className="intro-print" style={row(y)}>
-					{pixels.map(([pixel, x, w, dy]) => (
-						<rect
-							key={`${dy}-${x}`}
-							x={x * 0.6}
-							y={y + dy}
-							width={w * 0.6}
-							height={0.5}
-							className={
-								pixel === "a"
-									? "fill-accent"
-									: "fill-foreground"
-							}
-						/>
-					))}
-				</g>
-			))}
-		</svg>
+			<svg
+				viewBox="0 0 240 120"
+				className="pointer-events-none absolute inset-x-0 top-1/2 h-auto w-full -translate-y-1/2 -rotate-[14deg] overflow-visible text-accent"
+				aria-hidden
+			>
+				{/* Back half of the orbit, behind the logo. */}
+				<ellipse
+					cx="120"
+					cy="60"
+					rx="116"
+					ry="34"
+					fill="none"
+					stroke="currentColor"
+					strokeOpacity="0.35"
+					strokeWidth="1.25"
+					strokeDasharray="2 6"
+					className="orbit-spin"
+				/>
+			</svg>
+			<img
+				ref={logoRef}
+				src={logoUrl}
+				alt=""
+				width={400}
+				height={400}
+				fetchPriority="high"
+				className="relative h-28 w-28 select-none object-contain md:h-32 md:w-32"
+			/>
+			<svg
+				viewBox="0 0 240 120"
+				className="pointer-events-none absolute inset-x-0 top-1/2 h-auto w-full -translate-y-1/2 -rotate-[14deg] overflow-visible text-accent"
+				aria-hidden
+			>
+				{/* Front half, over the logo. */}
+				<path
+					d="M4 60a116 34 0 0 0 232 0"
+					fill="none"
+					stroke="currentColor"
+					strokeWidth="2.5"
+					strokeLinecap="round"
+				/>
+			</svg>
+			<Sparkle
+				className="absolute -top-1 left-2 size-7 text-accent"
+				twinkle
+			/>
+			<Sparkle
+				className="absolute top-6 left-0 size-3 text-accent"
+				twinkle
+				delay={700}
+			/>
+			<Sparkle
+				className="absolute right-1 bottom-2 size-4 text-foreground-light"
+				twinkle
+				delay={1400}
+			/>
+		</div>
 	)
 }
 

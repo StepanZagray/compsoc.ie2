@@ -47,7 +47,7 @@ export function HowToSection() {
 					</span>
 					<span className="line-mask rise">
 						<span
-							className="serif-accent text-accent"
+							className="display-accent text-accent"
 							style={at(1)}
 						>
 							one email.

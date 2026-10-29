@@ -1,4 +1,5 @@
 import { Fragment } from "react"
+import { Sparkle } from "#/components/ui/sparkle"
 
 const topics = [
 	"Linux workshops",
@@ -21,7 +22,7 @@ const MarqueeSection = () => {
 			<span className="display whitespace-nowrap text-[clamp(2rem,4.8vw,4.5rem)] text-foreground-light">
 				{topic}
 			</span>
-			<Asterisk className="mx-[0.4em] size-[clamp(1.25rem,2.6vw,2.5rem)] shrink-0 text-accent" />
+			<Sparkle className="mx-[0.5em] size-[clamp(1.25rem,2.4vw,2.25rem)] text-accent" />
 		</Fragment>
 	))
 	return (
@@ -42,20 +43,3 @@ const MarqueeSection = () => {
 }
 
 export default MarqueeSection
-
-/** A six-armed asterisk, drawn: the glyph falls back to a colour emoji on some systems. */
-function Asterisk({ className }: { className?: string }) {
-	return (
-		<svg
-			viewBox="0 0 24 24"
-			className={className}
-			aria-hidden
-			fill="none"
-			stroke="currentColor"
-			strokeWidth="2.25"
-			strokeLinecap="round"
-		>
-			<path d="M12 2v20M3.34 7l17.32 10M3.34 17 20.66 7" />
-		</svg>
-	)
-}

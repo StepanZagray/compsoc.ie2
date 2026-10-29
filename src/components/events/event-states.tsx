@@ -84,7 +84,7 @@ export function UpcomingEmpty({
 					<Line i={0}>Nothing on the</Line>
 					<Line i={1}>
 						calendar{" "}
-						<span className="serif-accent text-accent">
+						<span className="display-accent text-accent">
 							— yet.
 						</span>
 					</Line>
@@ -135,7 +135,10 @@ export function SearchEmpty({
 			line={
 				<>
 					<Line i={0}>No match for</Line>
-					<Line i={1} className="serif-accent text-accent">
+					<Line
+						i={1}
+						className="display-accent text-accent"
+					>
 						“{query}”
 					</Line>
 				</>
@@ -159,7 +162,7 @@ export function PastEmpty() {
 			line={
 				<Line i={0}>
 					The archive is{" "}
-					<span className="serif-accent text-accent">
+					<span className="display-accent text-accent">
 						empty.
 					</span>
 				</Line>
@@ -179,7 +182,7 @@ export function EventsError() {
 					<Line i={0}>The calendar</Line>
 					<Line i={1}>
 						went{" "}
-						<span className="serif-accent text-accent">
+						<span className="display-accent text-accent">
 							quiet.
 						</span>
 					</Line>

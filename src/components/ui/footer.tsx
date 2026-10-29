@@ -75,7 +75,7 @@ export function Footer(_props: { currentPath?: string }) {
 							</span>
 							<span className="line-mask rise">
 								<span style={{ "--i": 1 } as CSSProperties}>
-									<span className="serif-accent text-accent">
+									<span className="display-accent text-accent">
 										something
 									</span>{" "}
 									with us.
@@ -197,7 +197,7 @@ export function Footer(_props: { currentPath?: string }) {
 				className="pointer-events-none select-none overflow-hidden"
 				aria-hidden
 			>
-				<p className="display flex justify-center whitespace-nowrap text-[23.5vw] text-foreground-light leading-[0.74] tracking-[-0.06em]">
+				<p className="font-(family-name:--font-wide) flex -skew-x-12 justify-center whitespace-nowrap font-extrabold text-[16.5vw] text-foreground-light leading-[0.8] tracking-[-0.07em]">
 					{WORDMARK.split("").map((letter, i) => (
 						<span
 							// biome-ignore lint/suspicious/noArrayIndexKey: static wordmark
@@ -206,7 +206,7 @@ export function Footer(_props: { currentPath?: string }) {
 						>
 							<span
 								style={{ "--i": i } as CSSProperties}
-								className="translate-y-[12%]"
+								className="translate-y-[14%]"
 							>
 								{letter}
 							</span>

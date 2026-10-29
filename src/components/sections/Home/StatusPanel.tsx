@@ -42,7 +42,7 @@ export function StatusPanel({
 					@galway
 				</span>
 				<span className="flex items-center gap-1.5">
-					<span className="size-1.5 rounded-full bg-emerald-400 shadow-[0_0_8px] shadow-emerald-400/70" />
+					<span className="size-1.5 rounded-full bg-accent shadow-[0_0_8px] shadow-accent/70" />
 					online
 				</span>
 			</p>

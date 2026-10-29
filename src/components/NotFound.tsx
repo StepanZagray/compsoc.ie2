@@ -43,7 +43,7 @@ export function NotFound() {
 						<span>
 							4
 							<span
-								className="serif-accent inline-block pr-[0.04em] text-accent tracking-normal"
+								className="display-accent inline-block pr-[0.04em] text-accent tracking-normal"
 								style={at(1)}
 							>
 								0
@@ -61,7 +61,7 @@ export function NotFound() {
 					</span>
 					<span className="line-mask rise">
 						<span
-							className="serif-accent text-accent"
+							className="display-accent text-accent"
 							style={at(3)}
 						>
 							found.

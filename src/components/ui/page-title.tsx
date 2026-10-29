@@ -55,7 +55,7 @@ export function PageTitle({
 				{accent && (
 					<span className="line-mask rise">
 						<span
-							className="serif-accent text-balance text-accent"
+							className="display-accent text-balance text-accent"
 							style={{ "--i": 1 } as CSSProperties}
 						>
 							{accent}

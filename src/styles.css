@@ -3,8 +3,8 @@
 @custom-variant dark (&:is(.dark *));
 
 /*
- * Type: Geist carries the page (display and body), Instrument Serif sets the
- * odd italic word for contrast, JetBrains Mono is the terminal voice (labels,
+ * Type: Geist carries the page (display and body), Unbounded sets the accent
+ * words (wide and slanted, like the CTF wordmark), JetBrains Mono is the terminal voice (labels,
  * prompts, metadata). All self-hosted; Geist and Mono are preloaded in
  * __root.tsx, so keep those paths in sync.
  */
@@ -15,19 +15,13 @@
 	font-display: swap;
 	src: url("/fonts/geist/geist-latin-wght-normal.woff2") format("woff2");
 }
+/* Unbounded: the wide, fast display face of the CompSoc CTF wordmark. */
 @font-face {
-	font-family: "Instrument Serif";
-	font-style: italic;
-	font-weight: 400;
-	font-display: swap;
-	src: url("/fonts/instrument-serif/instrument-serif-latin-400-italic.woff2") format("woff2");
-}
-@font-face {
-	font-family: "Instrument Serif";
+	font-family: "Unbounded";
 	font-style: normal;
-	font-weight: 400;
+	font-weight: 200 900;
 	font-display: swap;
-	src: url("/fonts/instrument-serif/instrument-serif-latin-400-normal.woff2") format("woff2");
+	src: url("/fonts/unbounded/unbounded-latin-wght-normal.woff2") format("woff2");
 }
 /* Poppins: only the bar's small "University of Galway" line. */
 @font-face {
@@ -54,52 +48,89 @@
  * src/constants/section-variants.ts, which animates between the same values.
  */
 :root {
-	--background: oklch(0.975 0.004 90);
-	--foreground: oklch(0.2 0.006 260);
-	--foreground-light: oklch(0.15 0.006 260);
+	--background: oklch(0.985 0.002 247.839);
+	/* gray 50 */
+	--foreground: oklch(0.278 0.033 256.848);
+	/* gray 800 */
+	--foreground-light: oklch(0.446 0.03 256.802);
+	/* gray 600 */
 	--card: oklch(1 0 0);
-	--card-foreground: oklch(0.2 0.006 260);
-	--primary: oklch(0.2 0.006 260);
-	--primary-foreground: oklch(0.975 0.004 90);
+	/* white */
+	--card-foreground: oklch(0.278 0.033 256.848);
+	/* gray 800 */
+	--primary: oklch(0.685 0.169 237.323);
+	/* sky 500 */
+	--primary-foreground: oklch(0.985 0.002 247.839);
+	/* gray 50 */
 	--secondary: oklch(0.685 0.169 237.323);
-	--muted: oklch(0.94 0.004 90);
-	--muted-foreground: oklch(0.5 0.01 260);
-	--accent: oklch(0.62 0.17 240);
-	--accent-foreground: oklch(0.985 0.002 90);
+	/* sky 500 */
+	--muted: oklch(0.967 0.003 264.542);
+	/* gray 100 */
+	--muted-foreground: oklch(0.551 0.027 264.364);
+	/* gray 500 */
+	--accent: oklch(0.685 0.169 237.323);
+	/* sky 500 */
+	--accent-foreground: oklch(0.985 0.002 247.839);
+	/* gray 50 */
 	--destructive: oklch(0.577 0.245 27.325);
-	--border: oklch(0.88 0.005 90);
-	--border-accent: oklch(0.62 0.17 240);
-	--border-secondary: oklch(0.8 0.005 90);
-	--input: oklch(0.88 0.005 90);
-	--ring: oklch(0.62 0.17 240);
-	--radius: 0.5rem;
-	--menu: oklch(0.15 0.006 260);
+	/* rose 500 */
+	--border: oklch(0.928 0.006 264.531);
+	/* gray 200 */
+	/* Mirrored in section-variants.ts (active border). Change there too to avoid animation flicker. */
+	--border-accent: oklch(0.828 0.111 230.318);
+	/* sky 300 */
+	--border-secondary: oklch(97.7% 0.013 236.62);
+	/* sky 50 */
+	--input: oklch(0.928 0.006 264.531);
+	/* gray 200 */
+	--ring: oklch(0.707 0.022 261.325);
+	/* gray 400 */
+	--radius: 0.625rem;
+	--menu: oklch(0.13 0.028 261.692);
+	/* gray 950 */
 }
 
 .dark {
-	/* Ink, not navy: a near-neutral black with the faintest cool cast. */
-	--background: oklch(0.155 0.004 264);
-	--foreground: oklch(0.945 0.008 85);
-	--foreground-light: oklch(0.985 0.006 85);
-	--card: oklch(0.185 0.005 264);
-	--card-foreground: oklch(0.945 0.008 85);
-	--primary: oklch(0.945 0.008 85);
-	--primary-foreground: oklch(0.155 0.004 264);
+	--background: oklch(0.13 0.028 261.692);
+	/* gray 950 */
+	--foreground: oklch(0.967 0.003 264.542);
+	/* gray 100 */
+	--foreground-light: oklch(1 0 247.839);
+	/* white */
+	--card: oklch(0.13 0.028 261.692);
+	/* gray 950 */
+	--card-foreground: oklch(0.985 0.002 247.839);
+	/* gray 50 */
+	--primary: oklch(0.985 0.002 247.839);
+	/* gray 50 */
+	--primary-foreground: oklch(0.21 0.034 264.665);
+	/* gray 900 */
 	--secondary: oklch(0.372 0.169 237.323);
-	--muted: oklch(0.215 0.005 264);
-	--muted-foreground: oklch(0.66 0.008 85);
-	/* CompSoc blue, a touch brighter so it carries as type on ink. */
-	--accent: oklch(0.74 0.15 236);
-	--accent-foreground: oklch(0.155 0.004 264);
+	/* sky 700 */
+	--muted: oklch(0.278 0.033 256.848);
+	/* gray 800 */
+	--muted-foreground: oklch(0.707 0.022 261.325);
+	/* gray 400 */
+	--accent: oklch(68.5% 0.169 237.323);
+	/* sky 500 */
+	--accent-foreground: oklch(0.985 0.002 247.839);
+	/* gray 50 */
 	--destructive: oklch(0.396 0.141 25.723);
-	/* Mirrored in section-variants.ts (inactive border). */
-	--border: oklch(0.275 0.005 264);
-	/* Mirrored in section-variants.ts (active border). */
-	--border-accent: oklch(0.74 0.15 236);
-	--border-secondary: oklch(0.42 0.006 264);
-	--input: oklch(0.275 0.005 264);
-	--ring: oklch(0.74 0.15 236);
-	--menu: oklch(0.185 0.005 264);
+	/* rose 700 */
+	/* Mirrored in section-variants.ts (inactive border). Change there too to avoid animation flicker. */
+	--border: oklch(0.278 0.033 256.848);
+	/* gray 800 */
+	/* Mirrored in section-variants.ts (active border). Change there too to avoid animation flicker. */
+	--border-accent: oklch(0.746 0.16 232.661);
+	/* sky 400 */
+	--border-secondary: oklch(87.2% 0.01 258.338);
+	/* gray 300 */
+	--input: oklch(0.278 0.033 256.848);
+	/* gray 800 */
+	--ring: oklch(0.446 0.03 256.802);
+	/* gray 600 */
+	--menu: oklch(0.21 0.034 264.665);
+	/* gray 900 */
 }
 
 @theme inline {
@@ -114,7 +145,7 @@
 	--ease-in-out-quart: cubic-bezier(0.76, 0, 0.24, 1);
 
 	--font-sans: "Geist", ui-sans-serif, system-ui, sans-serif;
-	--font-serif: "Instrument Serif", ui-serif, Georgia, serif;
+	--font-wide: "Unbounded", "Geist", ui-sans-serif, sans-serif;
 	--font-mono: "JetBrains Mono", ui-monospace, monospace;
 	--color-background: var(--background);
 	--color-foreground: var(--foreground);
@@ -162,12 +193,19 @@
 	letter-spacing: -0.045em;
 	line-height: 0.88;
 }
-/* The serif italic accent word inside display or heading text. */
-@utility serif-accent {
-	font-family: var(--font-serif);
-	font-style: italic;
-	font-weight: 400;
-	letter-spacing: -0.01em;
+/*
+ * The accent word inside display or heading text: Unbounded, wide and heavy,
+ * slanted forward like the CTF wordmark. Unbounded runs much wider than
+ * Geist, so it's set a size down to sit on the same line.
+ */
+@utility display-accent {
+	font-family: var(--font-wide);
+	font-weight: 700;
+	font-size: 0.74em;
+	letter-spacing: -0.04em;
+	display: inline-block;
+	transform: skewX(-12deg);
+	transform-origin: bottom left;
 }
 @utility label {
 	@apply font-mono text-[0.6875rem] uppercase;
@@ -555,4 +593,33 @@ body::after {
 }
 .cursor-ring[data-down] > span {
 	scale: 0.8;
+}
+
+/* Sparkles twinkle: a slow breath of scale and light, staggered by --delay. */
+@media (prefers-reduced-motion: no-preference) {
+	.twinkle {
+		animation: twinkle 2.8s ease-in-out var(--delay, 0ms) infinite;
+		transform-origin: center;
+	}
+	/* The orbit around the hero logo turns, very slowly. */
+	.orbit-spin {
+		animation: orbit-spin 24s linear infinite;
+		transform-origin: center;
+	}
+}
+@keyframes twinkle {
+	0%,
+	100% {
+		scale: 1;
+		opacity: 1;
+	}
+	50% {
+		scale: 0.55;
+		opacity: 0.5;
+	}
+}
+@keyframes orbit-spin {
+	to {
+		stroke-dashoffset: -200;
+	}
 }

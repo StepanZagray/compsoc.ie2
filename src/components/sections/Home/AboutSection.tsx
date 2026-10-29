@@ -78,11 +78,11 @@ function RisingWords({
 			<span
 				// biome-ignore lint/suspicious/noArrayIndexKey: static copy
 				key={i}
-				className="line-mask rise inline-block! align-top"
+				className="line-mask rise inline-block! align-baseline"
 			>
 				<span
 					className={cn(
-						accent && "serif-accent text-accent",
+						accent && "display-accent text-accent",
 					)}
 					style={at(start + i * 0.35)}
 				>

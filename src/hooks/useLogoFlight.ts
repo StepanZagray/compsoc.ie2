@@ -7,9 +7,6 @@ const EXTRA_SCROLL = 64
 /** The share of the flight spent rising; the rest slides along the bar. */
 const RISE = 0.6
 
-/** Where the hexagon sits inside compsoc_logo.png (the bar's icon), as fractions. */
-const ICON_HEX = { left: 0.0675, right: 0.9325 }
-
 const easeOut = (t: number) => 1 - (1 - t) ** 3
 const easeIn = (t: number) => t ** 3
 const easeInOut = (t: number) =>
@@ -40,7 +37,9 @@ const lerp = (a: number, b: number, t: number) =>
  * instead. Reduced motion keeps the CSS swap.
  */
 export function useLogoFlight(
-	heroLogoRef: RefObject<SVGSVGElement | null>,
+	heroLogoRef: RefObject<
+		HTMLElement | SVGSVGElement | null
+	>,
 ) {
 	useEffect(() => {
 		// The hero owns the flight: it mounts together with its logo, while the
@@ -70,9 +69,9 @@ export function useLogoFlight(
 		// draws over the bar and the wordmark (z-index 20) but under the
 		// mobile menu overlay (z-30). The copy keeps the hero's font size,
 		// since the logo is sized in em.
-		const traveller = heroLogo.cloneNode(
-			true,
-		) as SVGSVGElement
+		const traveller = heroLogo.cloneNode(true) as
+			| HTMLElement
+			| SVGSVGElement
 		// Scrolling during the intro: the copy is whole at once, not
 		// re-printed row by row from when it was made.
 		for (const row of traveller.querySelectorAll(
@@ -99,11 +98,12 @@ export function useLogoFlight(
 		const render = () => {
 			const from = heroLogo.getBoundingClientRect()
 			const slot = icon.getBoundingClientRect()
+			// The hero shows the same image as the bar's icon, so it lands on
+			// the icon's box exactly.
 			const to = {
-				left: slot.left + slot.width * ICON_HEX.left,
+				left: slot.left,
 				top: slot.top,
-				width:
-					slot.width * (ICON_HEX.right - ICON_HEX.left),
+				width: slot.width,
 				height: slot.height,
 			}
 			// Progress: 0 with the page at the top, 1 once the page has

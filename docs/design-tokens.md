@@ -68,7 +68,7 @@ The first-load intro is CSS only and plays straight from the prerendered HTML, b
 - About terminals replay their `cat` the first time they're 40% in view, after the window's popin: the command types (`steps()` over `--chars`), then the file prints (`.tile[data-reveal]`). Only tiles below the fold after hydration are armed.
 - Windows further down (About rows, Stats, Footer) have `.scroll-window` and `useWindowEnter()`. While armed or running they're excluded from scroll anchoring (`overflow-anchor: none`): Firefox counts the entry's scale when tracking its anchor and would otherwise nudge the page by up to ~30px: a one-shot Hyprland popin (85% -> 100% with a fade, 480 ms) the first time the window is 15% in view. Only windows below the fold after hydration are armed, so nothing is hidden without JS or under reduced motion. What a window prints (the About `cat`, the count-up) waits `--enter` (360 ms) so it starts once the window is up.
 
-The logo art is generated: `python3 scripts/ascii-logo.py 24` writes `src/components/sections/Home/ascii-logo.ts` from `compsoc_logo.png`. The hero draws it as SVG pixels on a 0.6em × 1em cell grid (block glyphs leave seams).
+The hero shows the real logo (`compsoc_logo.png`) in an orbit ring with twinkling sparkles; it is the same image as the bar icon, so the logo flight lands on it exactly.
 
 **CSS first.** Everything that can be CSS is CSS:
 - The intro, the window pop-ins (scroll-driven), the mobile menu.

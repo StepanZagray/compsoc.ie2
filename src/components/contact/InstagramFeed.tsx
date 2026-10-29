@@ -15,7 +15,7 @@ export function InstagramFeed() {
 			>
 				<h2 className="heading-2 text-foreground-light">
 					Latest on{" "}
-					<span className="serif-accent text-[1.25em] text-accent">
+					<span className="display-accent text-[1.25em] text-accent">
 						Instagram
 					</span>
 				</h2>

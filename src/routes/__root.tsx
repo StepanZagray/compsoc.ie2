@@ -37,7 +37,7 @@ export const Route = createRootRoute({
 			},
 			{
 				name: "theme-color",
-				content: "#0c0d0f",
+				content: "#000000",
 			},
 			// Site-wide defaults. Individual routes override title/description/
 			// canonical via seo() in their own head(); router merges leaf-first.
@@ -125,7 +125,7 @@ export const Route = createRootRoute({
 			},
 			{
 				rel: "preload",
-				href: "/fonts/instrument-serif/instrument-serif-latin-400-italic.woff2",
+				href: "/fonts/unbounded/unbounded-latin-wght-normal.woff2",
 				as: "font",
 				type: "font/woff2",
 				crossOrigin: "anonymous",
