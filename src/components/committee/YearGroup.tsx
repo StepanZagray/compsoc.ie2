@@ -1,103 +1,86 @@
-import { type CSSProperties, useRef } from "react"
-import { SectionHead } from "#/components/ui/section-head"
-import { useWindowEnter } from "#/hooks/useWindowEnter"
+import { Prompt, Window } from "#/components/ui/window"
 import { cn } from "#/lib/utils"
 import type { CommitteeYear } from "#/services/committee"
 import { MemberCard } from "./MemberCard"
-import { formatYear, fullYear } from "./year"
-
-const at = (i: number) => ({ "--i": i }) as CSSProperties
+import { fullYear } from "./year"
 
 /**
- * One committee year: a running head, the year set large in the left column
- * (sticky on wide screens), and the members as a portrait grid on the right.
- * Years where members wrote bios get wider columns so the text can breathe.
+ * One committee year: a header terminal that has just listed the year, then
+ * the members tiled under it as small viewer windows. Years where members
+ * wrote bios get fewer, wider columns so the text can breathe.
  */
 export function YearGroup({
 	year,
-	index,
 	current,
 	defaultPhoto,
 }: {
 	year: CommitteeYear
-	/** Position in the archive, for the running head. */
-	index: number
 	/** Whether this is the sitting committee. */
 	current: boolean
 	defaultPhoto: string
 }) {
-	const headRef = useRef<HTMLDivElement>(null)
-	const yearRef = useRef<HTMLDivElement>(null)
-	useWindowEnter(headRef, 0.2)
-	useWindowEnter(yearRef, 0.2)
-
 	const members = year.committee ?? []
 	const hasBios = members.some((person) =>
 		person.bio?.trim(),
 	)
-	const columns = hasBios ? 3 : 4
+	const withPhotos = members.filter(
+		(person) =>
+			(person.photo?.trim() || defaultPhoto) !==
+			defaultPhoto,
+	).length
 
 	return (
 		<section
 			aria-label={`Committee ${fullYear(year.year)}`}
-			className="flex flex-col"
+			className="flex flex-col gap-(--gap-in)"
 		>
-			<div ref={headRef} className="reveal">
-				<SectionHead
-					index={String(index).padStart(2, "0")}
-					title={`Committee ${formatYear(year.year)}`}
-					command={`ls ./committee/${year.year}`}
-				/>
-			</div>
-
-			<div className="mt-10 grid gap-10 md:mt-14 md:grid-cols-12 md:gap-6">
-				<div className="md:col-span-3">
-					<div
-						ref={yearRef}
-						className="reveal md:sticky md:top-28"
-					>
-						<p className="display text-[clamp(3.5rem,7vw,7rem)] text-foreground-light tabular-nums tracking-[-0.06em]">
-							<span className="line-mask rise">
-								<span style={at(0)}>
-									{formatYear(year.year)}
-								</span>
-							</span>
-						</p>
-						<p
-							className="label fade-up mt-5 text-muted-foreground"
-							style={at(1)}
-						>
-							{current ? (
-								<span className="text-accent">
-									● Sitting committee
-								</span>
-							) : (
-								"Past committee"
-							)}
-							<br />
-							{String(members.length).padStart(2, "0")}{" "}
-							members
-						</p>
-					</div>
+			<Window
+				title={`kitty — ls ./committee/${year.year}`}
+				bodyClassName="flex flex-col gap-4 p-5 sm:flex-row sm:items-end sm:justify-between md:px-6"
+			>
+				<div>
+					<Prompt
+						path="~/committee"
+						command={`ls ./${year.year}`}
+					/>
+					<h2 className="heading-2 mt-4 text-foreground-light">
+						Committee {fullYear(year.year)}
+					</h2>
 				</div>
+				<dl className="grid grid-cols-[auto_auto] justify-start gap-x-4 font-mono text-sm sm:justify-end">
+					<dt className="text-muted-foreground">status</dt>
+					<dd className="text-foreground">
+						{current
+							? "sitting committee"
+							: "past committee"}
+					</dd>
+					<dt className="text-muted-foreground">members</dt>
+					<dd className="text-foreground tabular-nums">
+						{members.length}
+						<span className="text-muted-foreground">
+							{" "}
+							· {withPhotos} with photos
+						</span>
+					</dd>
+				</dl>
+			</Window>
 
-				<div
-					className={cn(
-						"grid grid-cols-2 gap-x-4 gap-y-12 sm:grid-cols-3 md:col-span-9 md:gap-x-5 md:gap-y-16",
-						columns === 4 && "lg:grid-cols-4",
-					)}
-				>
-					{members.map((person, i) => (
-						<MemberCard
-							key={`${person.name}-${person.position}`}
-							person={person}
-							index={i + 1}
-							defaultPhoto={defaultPhoto}
-							stagger={i % columns}
-						/>
-					))}
-				</div>
-			</div>
+			<ul
+				className={cn(
+					"grid grid-cols-2 gap-(--gap-in) sm:grid-cols-3",
+					hasBios
+						? "lg:grid-cols-3 xl:grid-cols-4"
+						: "md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6",
+				)}
+			>
+				{members.map((person) => (
+					<MemberCard
+						key={`${person.name}-${person.position}`}
+						person={person}
+						defaultPhoto={defaultPhoto}
+					/>
+				))}
+			</ul>
 		</section>
 	)
 }

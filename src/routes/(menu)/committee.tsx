@@ -56,51 +56,43 @@ function CommitteePage() {
 
 	const summary =
 		selectedYear === null
-			? `${String(CommitteeYears.length).padStart(2, "0")} years`
-			: `${String(visibleYears[0]?.committee?.length ?? 0).padStart(2, "0")} members`
+			? `${CommitteeYears.length} years`
+			: `${visibleYears[0]?.committee?.length ?? 0} members`
 
 	return (
 		<PageLayout>
 			<PageTitle
 				title="Committee"
-				accent="who run it"
-				index="04"
 				command="finger --committee"
 				subtitle="The students who run CompSoc: the sitting committee, and the ones who kept the lights on before them."
-				aside={
-					<YearFilter
-						years={years}
-						selected={selectedYear}
-						onSelectAll={showAll}
-						onSelect={setSelectedYear}
-						summary={summary}
-					/>
-				}
 			/>
-			<div className="flex flex-col gap-24 md:gap-36">
-				{visibleYears.map((year) => (
-					<YearGroup
-						key={year.year}
-						year={year}
-						index={years.indexOf(year.year) + 1}
-						current={year.year === years[0]}
-						defaultPhoto={
-							year.default_photo || DefaultPhoto
-						}
-					/>
-				))}
-				{nextYear && (
-					<LoadNextYear
-						key={nextYear.year}
-						label={`Committee ${fullYear(nextYear.year)}`}
-						onLoad={() =>
-							setRenderedYears((count) =>
-								Math.max(count, renderedYears + 1),
-							)
-						}
-					/>
-				)}
-			</div>
+			<YearFilter
+				years={years}
+				selected={selectedYear}
+				onSelectAll={showAll}
+				onSelect={setSelectedYear}
+				summary={summary}
+			/>
+			{visibleYears.map((year) => (
+				<YearGroup
+					key={year.year}
+					year={year}
+					current={year.year === years[0]}
+					defaultPhoto={year.default_photo || DefaultPhoto}
+				/>
+			))}
+			{nextYear && (
+				<LoadNextYear
+					key={nextYear.year}
+					year={nextYear.year}
+					label={`Committee ${fullYear(nextYear.year)}`}
+					onLoad={() =>
+						setRenderedYears((count) =>
+							Math.max(count, renderedYears + 1),
+						)
+					}
+				/>
+			)}
 		</PageLayout>
 	)
 }

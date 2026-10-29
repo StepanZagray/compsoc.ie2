@@ -23,16 +23,25 @@ export function WindowFocus() {
 		let current: HTMLElement | null = null
 		let frame = 0
 
+		const announce = () =>
+			window.dispatchEvent(
+				new CustomEvent(WINDOW_FOCUS_EVENT, {
+					detail: current?.dataset.windowTitle ?? "",
+				}),
+			)
+		// A focused window can retitle itself (a tab switch): keep the bar in step.
+		const titles = new MutationObserver(announce)
 		const focus = (el: HTMLElement | null) => {
 			if (!el || el === current) return
 			current?.removeAttribute("data-focused")
 			el.setAttribute("data-focused", "")
 			current = el
-			window.dispatchEvent(
-				new CustomEvent(WINDOW_FOCUS_EVENT, {
-					detail: el.dataset.windowTitle ?? "",
-				}),
-			)
+			titles.disconnect()
+			titles.observe(el, {
+				attributes: true,
+				attributeFilter: ["data-window-title"],
+			})
+			announce()
 		}
 		const at = (x: number, y: number) =>
 			document
@@ -73,6 +82,7 @@ export function WindowFocus() {
 			passive: true,
 		})
 		return () => {
+			titles.disconnect()
 			cancelAnimationFrame(frame)
 			window.removeEventListener("pointermove", onMove)
 			window.removeEventListener("scroll", schedule)

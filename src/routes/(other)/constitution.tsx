@@ -29,12 +29,10 @@ function RouteComponent() {
 		})
 	}, [])
 	return (
-		<PageLayout className="pb-12 md:pb-20">
+		<PageLayout>
 			<PageTitle
 				title="Constitution"
-				accent="of the Society"
-				index="—"
-				command="less constitution.md"
+				command="open constitution.md"
 				subtitle="Everything CompSoc does is set down here, as ratified by the USCG (the University Societies Coordination Group) on 27th May, 2022."
 			/>
 			<ConstitutionDocument />

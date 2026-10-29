@@ -1,8 +1,6 @@
-import { ArrowRight, ArrowUpRight } from "lucide-react"
-import type { CSSProperties, ReactNode } from "react"
+import type { ReactNode } from "react"
 import { DiscordIcon } from "#/components/icons/DiscordIcon"
 import { InstagramIcon } from "#/components/icons/InstagramIcon"
-import { RollText } from "#/components/ui/roll-text"
 import { cn } from "#/lib/utils"
 
 const DISCORD_URL = "https://discord.compsoc.ie/"
@@ -10,115 +8,103 @@ const INSTAGRAM_URL = "https://instagram.com/compsocgalway/"
 const SOCS_CALENDAR_URL =
 	"https://socs.universityofgalway.ie/calendar.php?ownerID=MzA="
 
+const primary =
+	"inline-flex h-10 items-center gap-2 rounded-md bg-accent px-4 font-mono font-semibold text-background text-sm outline-none transition-colors duration-300 hover:bg-border-accent focus-visible:ring-2 focus-visible:ring-ring"
+const secondary =
+	"inline-flex h-10 cursor-pointer items-center gap-2 rounded-md border-2 border-border px-4 font-mono text-foreground text-sm outline-none transition-colors duration-300 hover:border-accent hover:text-accent focus-visible:ring-2 focus-visible:ring-ring"
+
 /**
- * A quiet moment in the index: a mono prompt, one large serif-italic line,
- * a sentence of explanation and somewhere to go next.
+ * What the listing prints when it has nothing to list: one line of output,
+ * a sentence on why, and the next places to go.
  */
-function StatePanel({
-	prompt,
+function StateMessage({
 	line,
 	children,
 	actions,
 }: {
-	prompt: string
 	line: ReactNode
 	children: ReactNode
 	actions?: ReactNode
 }) {
 	return (
-		<div className="page-enter grid gap-10 border-border border-y py-16 md:grid-cols-12 md:gap-6 md:py-24">
-			<p className="label fade-up text-muted-foreground md:col-span-3">
-				<span className="text-accent">~ ❯</span> {prompt}
+		<div className="border-border border-t px-5 py-6 md:px-6 md:py-8">
+			<p className="font-mono text-foreground-light text-sm">
+				{line}
 			</p>
-			<div className="md:col-span-9">
-				<p className="display text-[clamp(2.75rem,7vw,7rem)] text-foreground-light leading-[0.95]">
-					{line}
-				</p>
-				<div className="fade-up mt-10 grid gap-8 md:mt-14 md:grid-cols-9 md:gap-6">
-					<p className="max-w-md text-lg text-muted-foreground leading-relaxed md:col-span-4">
-						{children}
-					</p>
-					{actions && (
-						<div className="flex flex-wrap items-center gap-3 md:col-span-5 md:justify-end md:self-end">
-							{actions}
-						</div>
-					)}
+			<p className="mt-2 max-w-xl text-[0.9375rem] text-muted-foreground leading-relaxed">
+				{children}
+			</p>
+			{actions && (
+				<div className="mt-5 flex flex-wrap items-center gap-2">
+					{actions}
 				</div>
-			</div>
+			)}
 		</div>
 	)
 }
 
-/** One line of the big statement, rising out of its mask. */
-function Line({
-	children,
-	i,
+function ExternalLink({
+	href,
 	className,
+	children,
 }: {
+	href: string
+	className: string
 	children: ReactNode
-	i: number
-	className?: string
 }) {
 	return (
-		<span className="line-mask rise">
-			<span
-				className={className}
-				style={{ "--i": i } as CSSProperties}
-			>
-				{children}
-			</span>
-		</span>
+		<a
+			href={href}
+			target="_blank"
+			rel="noopener noreferrer"
+			className={className}
+		>
+			{children}
+		</a>
 	)
 }
 
 export function UpcomingEmpty({
+	pastCount,
 	onShowPast,
 }: {
+	pastCount?: number
 	onShowPast: () => void
 }) {
 	return (
-		<StatePanel
-			prompt="ls ./events --upcoming · 0 results"
-			line={
-				<>
-					<Line i={0}>Nothing on the</Line>
-					<Line i={1}>
-						calendar{" "}
-						<span className="display-accent text-accent">
-							— yet.
-						</span>
-					</Line>
-				</>
-			}
+		<StateMessage
+			line="0 upcoming events."
 			actions={
 				<>
-					<PillLink
+					<ExternalLink
 						href={DISCORD_URL}
-						icon={<DiscordIcon className="size-4" />}
+						className={primary}
 					>
+						<DiscordIcon className="size-4" />
 						Ask on Discord
-					</PillLink>
-					<OutlineLink
+					</ExternalLink>
+					<ExternalLink
 						href={INSTAGRAM_URL}
-						label="CompSoc on Instagram"
+						className={secondary}
 					>
-						<InstagramIcon className="size-[1.125rem]" />
-					</OutlineLink>
+						<InstagramIcon className="size-4" />
+						Instagram
+					</ExternalLink>
+					<button
+						type="button"
+						onClick={onShowPast}
+						className={secondary}
+					>
+						browse past
+						{pastCount !== undefined && ` (${pastCount})`}
+					</button>
 				</>
 			}
 		>
-			New events are announced on Discord and Instagram
-			first, and land here as soon as they're booked. Until
-			then,{" "}
-			<button
-				type="button"
-				onClick={onShowPast}
-				className="cursor-pointer text-foreground-light text-link outline-none hover:text-accent focus-visible:ring-3 focus-visible:ring-ring/50"
-			>
-				browse a decade of past events
-			</button>
-			.
-		</StatePanel>
+			Nothing is scheduled yet. New events are announced on
+			Discord and Instagram first, and show up here as soon
+			as they're booked.
+		</StateMessage>
 	)
 }
 
@@ -130,73 +116,53 @@ export function SearchEmpty({
 	onClear: () => void
 }) {
 	return (
-		<StatePanel
-			prompt={`grep "${query}" · 0 results`}
+		<StateMessage
 			line={
 				<>
-					<Line i={0}>No match for</Line>
-					<Line
-						i={1}
-						className="display-accent text-accent"
-					>
-						“{query}”
-					</Line>
+					grep: no match for{" "}
+					<span className="text-accent">“{query}”</span>
 				</>
 			}
 			actions={
-				<OutlineButton onClick={onClear}>
-					Clear search
-				</OutlineButton>
+				<button
+					type="button"
+					onClick={onClear}
+					className={secondary}
+				>
+					clear search
+				</button>
 			}
 		>
 			Try a single word from the title, a room, or a year
 			range like 2019–2022.
-		</StatePanel>
+		</StateMessage>
 	)
 }
 
 export function PastEmpty() {
 	return (
-		<StatePanel
-			prompt="ls ./events --past · 0 results"
-			line={
-				<Line i={0}>
-					The archive is{" "}
-					<span className="display-accent text-accent">
-						empty.
-					</span>
-				</Line>
-			}
-		>
+		<StateMessage line="0 past events.">
 			There are no past events to show right now.
-		</StatePanel>
+		</StateMessage>
 	)
 }
 
 export function EventsError() {
 	return (
-		<StatePanel
-			prompt="ls ./events · connection lost"
-			line={
-				<>
-					<Line i={0}>The calendar</Line>
-					<Line i={1}>
-						went{" "}
-						<span className="display-accent text-accent">
-							quiet.
-						</span>
-					</Line>
-				</>
-			}
+		<StateMessage
+			line="error: couldn't reach the events feed."
 			actions={
-				<PillLink href={SOCS_CALENDAR_URL}>
+				<ExternalLink
+					href={SOCS_CALENDAR_URL}
+					className={primary}
+				>
 					Societies calendar
-				</PillLink>
+				</ExternalLink>
 			}
 		>
 			Events are temporarily unavailable here. The
 			University Societies calendar has the same listings.
-		</StatePanel>
+		</StateMessage>
 	)
 }
 
@@ -205,105 +171,32 @@ export function EventsLoading() {
 	return (
 		<div aria-busy="true">
 			<p
-				className="label py-6 text-muted-foreground"
+				className="border-border border-t px-5 py-3.5 font-mono text-muted-foreground text-sm md:px-6"
 				role="status"
 			>
-				<span className="text-accent">~ ❯</span> loading
-				events
+				loading events
 				<span
 					aria-hidden
 					className="ml-1 inline-block h-[1.1em] w-[0.6em] translate-y-[0.2em] cursor-blink bg-accent"
 				/>
 			</p>
-			<ul aria-hidden className="border-border border-t">
+			<ul aria-hidden>
 				{[0, 1, 2].map((i) => (
 					<li
 						key={i}
-						className="grid grid-cols-[4.25rem_1fr] gap-x-4 border-border border-b py-9 md:grid-cols-12 md:gap-x-6"
+						className={cn(
+							"grid grid-cols-[4.75rem_1fr] gap-x-4 border-border border-t px-5 py-4 md:grid-cols-[7.5rem_1fr] md:gap-x-6 md:px-6",
+						)}
 						style={{ opacity: 1 - i * 0.3 }}
 					>
-						<span className="h-8 w-12 rounded-sm bg-muted md:col-span-2 md:h-10 md:w-14" />
-						<span className="flex flex-col gap-3 md:col-span-6">
-							<span className="h-7 w-3/4 rounded-sm bg-muted md:h-9" />
-							<span className="h-3.5 w-full max-w-md rounded-sm bg-muted/60" />
+						<span className="h-9 w-14 rounded-sm bg-muted" />
+						<span className="flex flex-col gap-2">
+							<span className="h-5 w-3/4 max-w-md rounded-sm bg-muted" />
+							<span className="h-3.5 w-full max-w-lg rounded-sm bg-muted/60" />
 						</span>
 					</li>
 				))}
 			</ul>
 		</div>
-	)
-}
-
-function PillLink({
-	href,
-	icon,
-	children,
-}: {
-	href: string
-	icon?: ReactNode
-	children: string
-}) {
-	return (
-		<a
-			href={href}
-			target="_blank"
-			rel="noopener noreferrer"
-			className="group/roll inline-flex h-12 items-center gap-3 whitespace-nowrap rounded-full bg-foreground-light pr-1.5 pl-5 font-medium text-background outline-none transition-colors duration-500 hover:bg-accent focus-visible:ring-3 focus-visible:ring-ring/50"
-		>
-			{icon}
-			<RollText>{children}</RollText>
-			<span className="flex size-9 items-center justify-center rounded-full bg-background text-foreground-light">
-				<ArrowUpRight className="size-4 transition-transform duration-500 ease-(--ease-out-expo) group-hover/roll:rotate-45 motion-reduce:transition-none" />
-			</span>
-		</a>
-	)
-}
-
-const outline =
-	"inline-flex h-12 items-center justify-center rounded-full border border-border text-foreground-light outline-none transition-colors duration-500 hover:border-foreground-light hover:bg-foreground-light hover:text-background focus-visible:ring-3 focus-visible:ring-ring/50"
-
-function OutlineLink({
-	href,
-	label,
-	children,
-}: {
-	href: string
-	label: string
-	children: ReactNode
-}) {
-	return (
-		<a
-			href={href}
-			target="_blank"
-			rel="noopener noreferrer"
-			aria-label={label}
-			className={cn(outline, "w-12")}
-		>
-			{children}
-		</a>
-	)
-}
-
-function OutlineButton({
-	onClick,
-	children,
-}: {
-	onClick: () => void
-	children: string
-}) {
-	return (
-		<button
-			type="button"
-			onClick={onClick}
-			className={cn(
-				outline,
-				"group/roll cursor-pointer gap-3 pr-1.5 pl-5 font-medium",
-			)}
-		>
-			<RollText>{children}</RollText>
-			<span className="flex size-9 items-center justify-center rounded-full border border-border">
-				<ArrowRight className="size-4" />
-			</span>
-		</button>
 	)
 }

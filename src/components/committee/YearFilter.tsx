@@ -1,9 +1,11 @@
+import { Prompt, Window } from "#/components/ui/window"
 import { cn } from "#/lib/utils"
 import { formatYear, fullYear } from "./year"
 
 /**
- * The year switch: a row of mono labels, not buttons in boxes. The current
- * choice is set brighter with an accent dot under it.
+ * The year switch, as a terminal's tab row: one tab per committee year, the
+ * chosen one filled like the bar's active workspace, and what the selection
+ * holds on the right.
  */
 export function YearFilter({
 	years,
@@ -21,47 +23,53 @@ export function YearFilter({
 	summary: string
 }) {
 	return (
-		<div className="flex flex-col gap-4 border-border border-t pt-5 sm:flex-row sm:items-baseline sm:justify-between sm:gap-8">
-			<div className="flex flex-col gap-3 min-[480px]:flex-row min-[480px]:items-baseline min-[480px]:gap-5">
-				<span className="label shrink-0 text-muted-foreground">
-					Year
-				</span>
-				<ul
-					aria-label="Filter by committee year"
-					className="flex flex-wrap gap-x-6 gap-y-4"
-				>
-					<li>
-						<Toggle
-							active={selected === null}
-							onClick={onSelectAll}
+		<Window
+			title="kitty — committee years"
+			enter={false}
+			aria-label="Committee years"
+			className="z-10 md:sticky md:top-[calc(var(--bar-h)+var(--gap-out)+var(--gap-in))]"
+			bodyClassName="flex flex-wrap items-center gap-x-4 gap-y-2 p-3 md:px-4"
+		>
+			<Prompt
+				path="~/committee"
+				command="ls"
+				className="shrink-0 pl-1"
+			/>
+			<ul
+				aria-label="Filter by committee year"
+				className="order-last flex w-full flex-wrap gap-1 sm:order-none sm:w-auto"
+			>
+				<li>
+					<Tab
+						active={selected === null}
+						onClick={onSelectAll}
+					>
+						all
+					</Tab>
+				</li>
+				{years.map((year) => (
+					<li key={year}>
+						<Tab
+							active={selected === year}
+							onClick={() => onSelect(year)}
+							label={`Committee ${fullYear(year)}`}
 						>
-							All
-						</Toggle>
+							{formatYear(year)}
+						</Tab>
 					</li>
-					{years.map((year) => (
-						<li key={year}>
-							<Toggle
-								active={selected === year}
-								onClick={() => onSelect(year)}
-								label={`Committee ${fullYear(year)}`}
-							>
-								{formatYear(year)}
-							</Toggle>
-						</li>
-					))}
-				</ul>
-			</div>
+				))}
+			</ul>
 			<p
-				className="label shrink-0 text-muted-foreground tabular-nums"
+				className="ml-auto shrink-0 pr-1 font-mono text-muted-foreground text-sm tabular-nums"
 				aria-live="polite"
 			>
 				{summary}
 			</p>
-		</div>
+		</Window>
 	)
 }
 
-function Toggle({
+function Tab({
 	active,
 	onClick,
 	label,
@@ -79,22 +87,13 @@ function Toggle({
 			aria-label={label}
 			onClick={onClick}
 			className={cn(
-				"label relative inline-flex cursor-pointer items-center rounded-sm py-1 outline-none transition-colors duration-300 focus-visible:ring-3 focus-visible:ring-ring/50",
+				"flex h-8 min-w-8 cursor-pointer items-center justify-center rounded-[calc(var(--radius)-4px)] px-2.5 font-mono text-sm tabular-nums outline-none transition-colors duration-300 focus-visible:ring-2 focus-visible:ring-ring",
 				active
-					? "text-foreground-light"
-					: "text-muted-foreground hover:text-foreground-light",
+					? "bg-accent font-semibold text-background"
+					: "text-muted-foreground hover:bg-muted hover:text-foreground-light",
 			)}
 		>
-			<span
-				aria-hidden
-				className={cn(
-					"absolute -bottom-1.5 left-1/2 size-1 -translate-x-1/2 rounded-full bg-accent transition-[scale,opacity] duration-500 ease-(--ease-out-expo) motion-reduce:transition-none",
-					active
-						? "scale-100 opacity-100"
-						: "scale-0 opacity-0",
-				)}
-			/>
-			<span className="tabular-nums">{children}</span>
+			{children}
 		</button>
 	)
 }

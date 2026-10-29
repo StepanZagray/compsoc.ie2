@@ -1,23 +1,24 @@
-import { ArrowUpRight, Check, Copy } from "lucide-react"
 import {
-	type CSSProperties,
 	type ReactNode,
 	useCallback,
 	useEffect,
 	useRef,
 	useState,
 } from "react"
-import { RollText } from "#/components/ui/roll-text"
+import { Prompt, Window } from "#/components/ui/window"
 import { cn } from "#/lib/utils"
 
 export const EMAIL = "compsoc@socs.universityofgalway.ie"
 
 type Channel = {
+	/** The channel, as the row's mono key. */
 	name: string
-	/** What it is, in the left-hand index column. */
-	kind: string
-	/** The address or handle, set as a mono label. */
-	handle: ReactNode
+	/** The address or handle. */
+	value: ReactNode
+	/** What a click does, shown as the row's button. */
+	action: string
+	/** The one primary action in the list (solid accent). */
+	primary?: boolean
 } /** Opens in a new tab. */ & (
 	| { href: string; copy?: never }
 	/** Copies this text on click. */
@@ -27,10 +28,9 @@ type Channel = {
 /** Every way to reach us, one row each. */
 const CHANNELS: ReadonlyArray<Channel> = [
 	{
-		name: "Email",
-		kind: "Mail",
+		name: "email",
 		// Breaks only between the address's parts, never mid-word.
-		handle: (
+		value: (
 			<>
 				compsoc@
 				<wbr />
@@ -39,63 +39,69 @@ const CHANNELS: ReadonlyArray<Channel> = [
 				universityofgalway.ie
 			</>
 		),
+		action: "copy",
 		copy: EMAIL,
 	},
 	{
-		name: "Instagram",
-		kind: "Social",
-		handle: "@compsocgalway",
+		name: "instagram",
+		value: "@compsocgalway",
+		action: "open",
 		href: "https://instagram.com/compsocgalway/",
 	},
 	{
-		name: "Discord",
-		kind: "Chat",
-		handle: "discord.compsoc.ie",
+		name: "discord",
+		value: "discord.compsoc.ie",
+		action: "open",
 		href: "https://discord.compsoc.ie/",
 	},
 	{
-		name: "Join on YourSpace",
-		kind: "Membership",
-		handle: "Events, services & community",
+		name: "yourspace",
+		value: (
+			<>
+				socs.universityofgalway.ie/
+				<wbr />
+				societies/compsoc
+			</>
+		),
+		action: "join",
+		primary: true,
 		href: "https://socs.universityofgalway.ie/societies/compsoc",
 	},
 ]
 
-const at = (i: number) => ({ "--i": i }) as CSSProperties
-
 /**
- * The channels as an editorial index: one hairline row per way to reach us,
- * the name set big, the handle in mono, and what a click does (open, copy)
- * in a round badge. On hover a faint panel sweeps up behind the row, the
- * name rolls and nudges right, and the badge fills.
+ * A terminal that has just listed every channel: one row each, the channel
+ * as a mono key, its address, and what a click does.
  */
-export function ChannelList() {
+export function ChannelList({
+	className,
+}: {
+	className?: string
+}) {
 	return (
-		<ul className="list-none">
-			{CHANNELS.map((channel, i) => (
-				<li
-					key={channel.name}
-					className="fade-up border-border border-b"
-					style={at(i)}
-				>
-					<ChannelRow channel={channel} n={i + 1} />
-				</li>
-			))}
-		</ul>
+		<Window
+			title="kitty — contact --all"
+			aria-label="Channels"
+			className={className}
+			bodyClassName="flex flex-col p-5 md:p-7"
+		>
+			<Prompt command="contact --all" />
+			<ul className="mt-4 list-none md:mt-5">
+				{CHANNELS.map((channel) => (
+					<li key={channel.name}>
+						<ChannelRow channel={channel} />
+					</li>
+				))}
+			</ul>
+		</Window>
 	)
 }
 
 const rowClass =
-	"group/roll relative isolate grid w-full cursor-pointer grid-cols-[1fr_auto] items-center gap-x-4 gap-y-3 py-6 text-left outline-none md:grid-cols-12 md:gap-x-6 md:py-9"
+	"group/row -mx-2 grid w-[calc(100%+1rem)] cursor-pointer grid-cols-[1fr_auto] items-center gap-x-4 gap-y-1 rounded-md px-2 py-3 text-left font-mono text-sm outline-none transition-colors duration-200 hover:bg-muted/70 focus-visible:bg-muted/70 focus-visible:ring-2 focus-visible:ring-ring sm:grid-cols-[7rem_1fr_auto] "
 
-function ChannelRow({
-	channel,
-	n,
-}: {
-	channel: Channel
-	n: number
-}) {
-	const { name, kind, handle } = channel
+function ChannelRow({ channel }: { channel: Channel }) {
+	const { name, value, action, primary } = channel
 	const [copied, setCopied] = useState(false)
 	const timer = useRef<ReturnType<typeof setTimeout>>(null)
 
@@ -113,51 +119,23 @@ function ChannelRow({
 		timer.current = setTimeout(() => setCopied(false), 2000)
 	}, [])
 
-	const isCopy = channel.copy !== undefined
-
 	const body = (
 		<>
-			{/* The sweep: a faint panel that rises behind the row. */}
-			<span
-				aria-hidden
-				className="absolute -inset-x-4 inset-y-0 -z-10 origin-bottom scale-y-0 rounded-sm bg-foreground-light/[0.035] transition-transform duration-700 ease-(--ease-out-expo) group-hover/roll:scale-y-100 group-focus-visible/roll:scale-y-100 motion-reduce:transition-none md:-inset-x-6"
-			/>
-			<span className="label hidden text-muted-foreground md:col-span-3 md:block">
-				<span className="text-accent">
-					{String(n).padStart(2, "0")}
-				</span>{" "}
-				/ {kind}
-			</span>
-			<span className="col-start-1 row-start-1 min-w-0 md:col-span-6 md:col-start-4">
-				<span className="display block text-[clamp(2.25rem,5vw,4.5rem)] text-foreground-light leading-[1.02] transition-[translate,color] duration-700 ease-(--ease-out-expo) group-hover/roll:translate-x-3 group-focus-visible/roll:translate-x-3 motion-reduce:transition-none md:group-hover/roll:translate-x-5">
-					<RollText className="max-w-full pb-[0.06em]">
-						{name}
-					</RollText>
-				</span>
-				<span className="label mt-3 block text-muted-foreground [overflow-wrap:anywhere] md:hidden">
-					{handle}
-				</span>
-			</span>
-			<span className="label hidden text-muted-foreground [overflow-wrap:anywhere] md:col-span-2 md:col-start-10 md:block">
-				{handle}
+			<span className="text-accent">{name}</span>
+			<span className="col-start-1 row-start-2 min-w-0 text-foreground [overflow-wrap:anywhere] sm:col-start-2 sm:row-start-1">
+				{value}
 			</span>
 			<span
 				aria-hidden
 				className={cn(
-					"col-start-2 row-start-1 flex size-12 items-center justify-center justify-self-end rounded-full border border-border text-foreground-light transition-colors duration-500 group-hover/roll:border-foreground-light group-hover/roll:bg-foreground-light group-hover/roll:text-background group-focus-visible/roll:border-foreground-light group-focus-visible/roll:bg-foreground-light group-focus-visible/roll:text-background md:col-start-12 md:size-14",
-					copied &&
-						"border-accent! bg-accent! text-background!",
+					"col-start-2 row-span-2 row-start-1 inline-flex h-9 min-w-[4.5rem] items-center justify-center justify-self-end rounded-md px-3 font-semibold text-xs transition-colors duration-200 sm:col-start-3 sm:row-span-1",
+					primary
+						? "bg-accent text-background group-hover/row:bg-border-accent"
+						: "border-2 border-border text-foreground group-hover/row:border-accent group-hover/row:text-accent",
+					copied && "border-accent text-accent",
 				)}
 			>
-				{isCopy ? (
-					copied ? (
-						<Check className="size-5" />
-					) : (
-						<Copy className="size-[1.125rem] transition-transform duration-500 ease-(--ease-out-expo) group-hover/roll:-rotate-12 motion-reduce:transition-none" />
-					)
-				) : (
-					<ArrowUpRight className="size-5 transition-transform duration-500 ease-(--ease-out-expo) group-hover/roll:rotate-45 motion-reduce:transition-none" />
-				)}
+				{copied ? "copied" : action}
 			</span>
 		</>
 	)
@@ -171,19 +149,10 @@ function ChannelRow({
 				className={rowClass}
 			>
 				{body}
-				<span
-					className={cn(
-						"label pointer-events-none absolute right-0 bottom-2 text-accent transition-opacity duration-300 md:bottom-3",
-						copied ? "opacity-100" : "opacity-0",
-					)}
-					aria-hidden
-				>
-					Copied to clipboard
-				</span>
 				<span className="sr-only" aria-live="polite">
 					{copied
-						? `${name} address copied`
-						: `Copy ${name} address`}
+						? "Email address copied"
+						: "Copy email address"}
 				</span>
 			</button>
 		)

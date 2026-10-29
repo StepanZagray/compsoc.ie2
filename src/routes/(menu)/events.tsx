@@ -1,13 +1,14 @@
 import { createFileRoute } from "@tanstack/react-router"
 import {
-	type CSSProperties,
 	Fragment,
 	useEffect,
 	useMemo,
-	useRef,
 	useState,
 } from "react"
-import { eventYear } from "#/components/events/event-date"
+import {
+	eventDate,
+	eventYear,
+} from "#/components/events/event-date"
 import { EventRow } from "#/components/events/event-row"
 import { EventSearch } from "#/components/events/event-search"
 import {
@@ -23,8 +24,8 @@ import {
 } from "#/components/events/event-tabs"
 import { LoadMore } from "#/components/ui/load-more"
 import { PageTitle } from "#/components/ui/page-title"
+import { Prompt, Window } from "#/components/ui/window"
 import { useEvents } from "#/hooks/useEvents"
-import { useWindowEnter } from "#/hooks/useWindowEnter"
 import { PageLayout } from "#/layouts"
 import { seo } from "#/lib/seo"
 import {
@@ -164,9 +165,6 @@ function RouteComponent() {
 		return counts
 	}, [events])
 
-	const listRef = useRef<HTMLElement>(null)
-	useWindowEnter(listRef, 0.05)
-
 	const selectTab = (next: EventsTab) => {
 		if (next === activeTab) return
 		navigate({
@@ -178,6 +176,7 @@ function RouteComponent() {
 			}),
 		})
 	}
+	// Searching always looks through the archive, so it switches to Past.
 	const setQuery = (value: string) =>
 		navigate({
 			search: (prev) => ({
@@ -195,119 +194,147 @@ function RouteComponent() {
 			: query
 				? `ls ./events --past | grep "${query}"`
 				: "ls ./events --past"
+	const knownPast =
+		activeTab === "past" && pastLoaded
+			? past.length
+			: pastTotal
 
 	return (
 		<PageLayout>
-			<PageTitle
-				title="Events"
-				accent="& happenings"
-				index="02"
-				command={command}
-				subtitle="Workshops, talks, hackathons and socials. What's coming up next, and every event we've run since 2015."
-			/>
+			<div className="grid gap-(--gap-in) lg:grid-cols-12">
+				<PageTitle
+					title="Events"
+					command={command}
+					className="lg:col-span-8"
+					subtitle="Workshops, talks, hackathons and socials. What's coming up next, and every event we've run since 2015."
+				/>
+				<Window
+					title="kitty — events"
+					enter={false}
+					className="intro-page lg:col-span-4"
+					bodyClassName="flex flex-col gap-5 p-5 md:p-6"
+				>
+					<div>
+						<Prompt path="~/events" command="ls" />
+						<div className="mt-3">
+							<EventTabs
+								active={activeTab}
+								counts={{
+									upcoming:
+										isLoading || isError
+											? undefined
+											: upcoming.length,
+									past: knownPast,
+								}}
+								onSelect={selectTab}
+							/>
+						</div>
+					</div>
+					<ArchiveFacts />
+					<div className="lg:mt-auto">
+						<EventSearch
+							value={pastSearchQuery}
+							onChange={setQuery}
+						/>
+						<p className="mt-2 font-mono text-muted-foreground text-xs">
+							searches past events by title, room, date or a
+							range like 2019–2022
+						</p>
+					</div>
+				</Window>
+			</div>
 
-			<section
-				ref={listRef}
+			<Window
+				title={
+					activeTab === "upcoming"
+						? "calcurse — upcoming"
+						: query
+							? `calcurse — grep ${query}`
+							: "calcurse — past"
+				}
 				aria-label={
 					activeTab === "upcoming"
 						? "Upcoming events"
 						: "Past events"
 				}
-				className="reveal flex flex-col"
+				bodyClassName="flex flex-col"
 			>
-				<div className="fade-up grid gap-10 md:grid-cols-12 md:items-end md:gap-6">
-					<div className="md:col-span-7">
-						<EventTabs
-							active={activeTab}
-							counts={{
-								upcoming:
-									isLoading || isError
-										? undefined
-										: upcoming.length,
-								past:
-									activeTab === "past" && pastLoaded
-										? past.length
-										: pastTotal,
-							}}
-							onSelect={selectTab}
-						/>
-					</div>
-					{activeTab === "past" && (
-						<div className="md:col-span-5 md:pb-3">
-							<EventSearch
-								value={pastSearchQuery}
-								onChange={setQuery}
-							/>
-						</div>
+				<div className="flex items-baseline justify-between gap-4 px-5 pt-5 pb-4 md:px-6">
+					<Prompt
+						path="~/events"
+						command={
+							activeTab === "upcoming"
+								? "calcurse --upcoming"
+								: query
+									? `calcurse --past | grep "${query}"`
+									: "calcurse --past"
+						}
+						className="min-w-0 truncate"
+					/>
+					{!isLoading && !isError && events.length > 0 && (
+						<span className="shrink-0 font-mono text-muted-foreground text-xs tabular-nums">
+							{visibleEvents.length}/{events.length}
+						</span>
 					)}
 				</div>
 
-				<div className="mt-14 md:mt-20">
-					{isError ? (
-						<EventsError />
-					) : isLoading ? (
-						<EventsLoading />
-					) : events.length === 0 ? (
-						activeTab === "upcoming" ? (
-							<UpcomingEmpty
-								onShowPast={() => selectTab("past")}
-							/>
-						) : query ? (
-							<SearchEmpty
-								query={query}
-								onClear={() => setQuery("")}
-							/>
-						) : (
-							<PastEmpty />
-						)
+				{isError ? (
+					<EventsError />
+				) : isLoading ? (
+					<EventsLoading />
+				) : events.length === 0 ? (
+					activeTab === "upcoming" ? (
+						<UpcomingEmpty
+							pastCount={pastTotal}
+							onShowPast={() => selectTab("past")}
+						/>
+					) : query ? (
+						<SearchEmpty
+							query={query}
+							onClear={() => setQuery("")}
+						/>
 					) : (
-						<>
-							<ListHead
-								shown={visibleEvents.length}
-								total={events.length}
-							/>
-							<ul>
-								{visibleEvents.map((event, index) => {
-									const year = eventYear(event)
-									const newYear =
-										activeTab === "past" &&
-										(index === 0 ||
-											eventYear(
-												visibleEvents[index - 1],
-											) !== year)
-									// Stagger within the batch that just arrived.
-									const stagger =
-										Math.min(index % EVENTS_PAGE_SIZE, 8) *
-										0.6
-									return (
-										<Fragment
-											key={`${event.EventID}-${event.EventDetailsID}`}
-										>
-											{newYear && (
-												<YearHead
-													year={year}
-													count={perYear.get(year) ?? 0}
-													first={index === 0}
-												/>
-											)}
-											<EventRow
-												event={event}
-												stagger={stagger}
+						<PastEmpty />
+					)
+				) : (
+					<>
+						<ListHead />
+						<ul>
+							{visibleEvents.map((event, index) => {
+								const year = eventYear(event)
+								const newYear =
+									activeTab === "past" &&
+									(index === 0 ||
+										eventYear(visibleEvents[index - 1]) !==
+											year)
+								return (
+									<Fragment
+										key={`${event.EventID}-${event.EventDetailsID}`}
+									>
+										{newYear && (
+											<YearHead
+												year={year}
+												count={perYear.get(year) ?? 0}
 											/>
-										</Fragment>
-									)
-								})}
-							</ul>
-						</>
-					)}
-				</div>
+										)}
+										<EventRow event={event} />
+									</Fragment>
+								)
+							})}
+						</ul>
+					</>
+				)}
+
 				{!isLoading &&
 					!isError &&
 					events.length > visibleCount && (
-						<div className="mt-14 flex justify-center md:mt-20">
+						<div className="flex items-center justify-between gap-4 border-border border-t px-5 py-4 md:px-6">
+							<span className="font-mono text-muted-foreground text-xs">
+								-- more --
+							</span>
 							<LoadMore
 								key={`${listKey}:${visibleCount}`}
-								label={`Show more · ${events.length - visibleCount} left`}
+								label={`show ${Math.min(EVENTS_PAGE_SIZE, events.length - visibleCount)} more · ${events.length - visibleCount} left`}
 								onLoad={() =>
 									setPage({
 										key: listKey,
@@ -317,58 +344,71 @@ function RouteComponent() {
 							/>
 						</div>
 					)}
-			</section>
+			</Window>
 		</PageLayout>
 	)
 }
 
-/** Column heads over the index, like a table of contents. */
-function ListHead({
-	shown,
-	total,
-}: {
-	shown: number
-	total: number
-}) {
+const latest = __EVENT_STATS__.latest[0]
+
+/** A fastfetch-style readout of the archive, from the build's snapshot. */
+function ArchiveFacts() {
+	const facts: Array<[string, string]> = [
+		["since", String(__EVENT_STATS__.since)],
+		["total", `${__EVENT_STATS__.total} events`],
+	]
+	if (latest) {
+		const date = eventDate(latest as EventType)
+		facts.push([
+			"latest",
+			`${latest.Title} · ${date.day} ${date.month} ${date.year}`,
+		])
+	}
 	return (
-		<div className="label fade-up grid grid-cols-[4.25rem_1fr] gap-x-4 border-border border-b pb-4 text-muted-foreground md:grid-cols-12 md:gap-x-6">
-			<span className="md:col-span-2">Date</span>
-			<span className="hidden md:col-span-6 md:block">
-				Event
-			</span>
-			<span className="hidden md:col-span-3 md:block">
-				Details
-			</span>
-			<span className="justify-self-end tabular-nums md:col-span-1">
-				{String(shown).padStart(2, "0")} /{" "}
-				{String(total).padStart(2, "0")}
-			</span>
+		<dl className="grid grid-cols-[4.5rem_1fr] gap-y-0.5 font-mono text-sm">
+			{facts.map(([key, value]) => (
+				<div key={key} className="contents">
+					<dt className="text-accent">{key}</dt>
+					<dd className="truncate text-foreground">
+						{value}
+					</dd>
+				</div>
+			))}
+		</dl>
+	)
+}
+
+/** Column heads over the listing, like a TUI table header. */
+function ListHead() {
+	return (
+		<div
+			aria-hidden
+			className="hidden grid-cols-[7.5rem_1fr_minmax(0,17rem)] gap-x-6 border-border border-t px-6 py-2 font-mono text-muted-foreground text-xs md:grid"
+		>
+			<span>date</span>
+			<span>event</span>
+			<span>when · where</span>
 		</div>
 	)
 }
 
-/** An archive year, set large over its events. */
+/** An archive year, as an in-window header over its events. */
 function YearHead({
 	year,
 	count,
-	first,
 }: {
 	year: string
 	count: number
-	first: boolean
 }) {
 	return (
-		<li
-			className={`fade-up flex items-end justify-between gap-6 border-border border-b pb-5 ${first ? "pt-10 md:pt-14" : "pt-20 md:pt-32"}`}
-			style={{ "--i": 0 } as CSSProperties}
-		>
-			<h2 className="display text-[clamp(3.25rem,7.5vw,7rem)] text-foreground-light">
+		<li className="flex items-center gap-3 border-border border-t bg-muted/30 px-5 py-2 font-mono text-xs md:px-6">
+			<h2 className="font-semibold text-foreground-light text-sm">
 				{year}
 			</h2>
-			<p className="label pb-2 text-muted-foreground">
-				({String(count).padStart(2, "0")}){" "}
-				{count === 1 ? "event" : "events"}
-			</p>
+			<span aria-hidden className="h-px flex-1 bg-border" />
+			<span className="text-muted-foreground tabular-nums">
+				{count} {count === 1 ? "event" : "events"}
+			</span>
 		</li>
 	)
 }

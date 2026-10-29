@@ -20,18 +20,17 @@ export function Clause({
 	return (
 		<p
 			className={cn(
-				"clause grid",
+				"clause grid items-baseline",
 				sub
-					? "grid-cols-[2.75rem_1fr] gap-x-2 pl-[4.5rem] sm:pl-24"
-					: "grid-cols-[3.75rem_1fr] gap-x-3 sm:grid-cols-[5rem_1fr] sm:gap-x-4",
-				head &&
-					"mt-10! font-medium text-foreground-light tracking-[-0.01em]",
+					? "grid-cols-[2.75rem_1fr] gap-x-2 pl-[4.5rem] sm:pl-[5.5rem]"
+					: "grid-cols-[3.75rem_1fr] gap-x-3 sm:grid-cols-[4.5rem_1fr] sm:gap-x-4",
+				head && "mt-8! font-medium text-foreground-light",
 			)}
 		>
 			<span
 				className={cn(
-					"label pt-[0.3em] normal-case tabular-nums",
-					head ? "text-accent" : "text-muted-foreground/80",
+					"font-mono text-[0.8125rem] tabular-nums",
+					head ? "text-accent" : "text-muted-foreground",
 				)}
 			>
 				{n}

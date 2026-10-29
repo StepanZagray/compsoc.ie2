@@ -3,9 +3,9 @@ import { cn } from "#/lib/utils"
 export type EventsTab = "upcoming" | "past"
 
 /**
- * The upcoming/past switch, set as two large words rather than a boxed bar.
- * The current one is in full paper with an accent dot; the other is dimmed
- * and brightens under the pointer. Counts ride along in mono.
+ * The upcoming/past switch, set like the bar's workspace modules: the current
+ * tab is the solid accent one, the other is quiet until hovered. Counts ride
+ * along in mono, and are left out until they are known.
  */
 export function EventTabs({
 	active,
@@ -13,81 +13,43 @@ export function EventTabs({
 	onSelect,
 }: {
 	active: EventsTab
-	/** A count is left out while it isn't known yet. */
 	counts: Partial<Record<EventsTab, number>>
 	onSelect: (tab: EventsTab) => void
 }) {
 	return (
-		<div className="flex flex-wrap items-end gap-x-8 gap-y-3 md:gap-x-12">
-			<Tab
-				label="Upcoming"
-				count={counts.upcoming}
-				selected={active === "upcoming"}
-				onSelect={() => onSelect("upcoming")}
-			/>
-			<Tab
-				label="Past"
-				count={counts.past}
-				selected={active === "past"}
-				onSelect={() => onSelect("past")}
-			/>
+		<div className="flex flex-wrap gap-1 font-mono text-sm">
+			{(["upcoming", "past"] as const).map((tab) => {
+				const selected = tab === active
+				const count = counts[tab]
+				return (
+					<button
+						key={tab}
+						type="button"
+						onClick={() => onSelect(tab)}
+						aria-pressed={selected}
+						className={cn(
+							"inline-flex h-9 items-center gap-2 rounded-md px-3 outline-none transition-colors duration-300 focus-visible:ring-2 focus-visible:ring-ring",
+							selected
+								? "cursor-default bg-accent font-semibold text-background"
+								: "cursor-pointer text-muted-foreground hover:bg-muted hover:text-foreground",
+						)}
+					>
+						{tab}
+						{count !== undefined && (
+							<span
+								className={cn(
+									"tabular-nums",
+									selected
+										? "text-background/75"
+										: "text-muted-foreground",
+								)}
+							>
+								{count}
+							</span>
+						)}
+					</button>
+				)
+			})}
 		</div>
-	)
-}
-
-function Tab({
-	label,
-	count,
-	selected,
-	onSelect,
-}: {
-	label: string
-	count?: number
-	selected: boolean
-	onSelect: () => void
-}) {
-	return (
-		<button
-			type="button"
-			onClick={onSelect}
-			aria-pressed={selected}
-			className={cn(
-				"group/tab relative flex items-start gap-2 rounded-sm outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
-				selected ? "cursor-default" : "cursor-pointer",
-			)}
-		>
-			<span
-				className={cn(
-					"display text-[clamp(2.75rem,4.6vw,4.25rem)] transition-colors duration-500",
-					selected
-						? "text-foreground-light"
-						: "text-muted-foreground/45 group-hover/tab:text-foreground",
-				)}
-			>
-				{label}
-			</span>
-			{count !== undefined && (
-				<span
-					className={cn(
-						"label mt-[0.35em] tabular-nums transition-colors duration-500",
-						selected
-							? "text-accent"
-							: "text-muted-foreground/60 group-hover/tab:text-muted-foreground",
-					)}
-				>
-					({String(count).padStart(2, "0")})
-				</span>
-			)}
-			{/* The underline for the current tab draws in from the left. */}
-			<span
-				aria-hidden
-				className={cn(
-					"absolute inset-x-0 -bottom-3 h-px origin-left bg-foreground-light transition-transform duration-700 ease-(--ease-out-expo) motion-reduce:transition-none",
-					selected
-						? "scale-x-100"
-						: "scale-x-0 bg-muted-foreground group-hover/tab:scale-x-100",
-				)}
-			/>
-		</button>
 	)
 }

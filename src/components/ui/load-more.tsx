@@ -1,6 +1,4 @@
-import { Plus } from "lucide-react"
 import { useEffect, useRef } from "react"
-import { RollText } from "#/components/ui/roll-text"
 
 /**
  * Sentinel for progressively rendered lists: calls `onLoad` once the reader
@@ -50,12 +48,9 @@ export function LoadMore({
 			ref={ref}
 			type="button"
 			onClick={() => onLoadRef.current()}
-			className="label group/roll inline-flex h-12 cursor-pointer items-center gap-3 self-center rounded-full border border-border pr-1.5 pl-5 text-foreground-light outline-none transition-colors duration-500 hover:border-foreground-light hover:bg-foreground-light hover:text-background focus-visible:ring-3 focus-visible:ring-ring/50"
+			className="inline-flex h-10 cursor-pointer items-center rounded-md border-2 border-border px-4 font-mono text-foreground text-sm outline-none transition-colors duration-300 hover:border-accent hover:text-accent focus-visible:ring-2 focus-visible:ring-ring"
 		>
-			<RollText>{label}</RollText>
-			<span className="flex size-9 items-center justify-center rounded-full border border-current/25">
-				<Plus className="size-3.5 transition-transform duration-500 ease-(--ease-out-expo) group-hover/roll:rotate-90 motion-reduce:transition-none" />
-			</span>
+			{label}
 		</button>
 	)
 }

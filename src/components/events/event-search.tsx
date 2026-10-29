@@ -1,9 +1,8 @@
-import { X } from "lucide-react"
 import { useId } from "react"
 
 /**
- * The archive filter, set as a shell prompt over a hairline: `~ ❯ grep`
- * and then whatever you type. The rule turns accent while focused.
+ * The archive filter as a shell prompt: `~/events ❯ grep` and then whatever
+ * you type, with a block caret. Searching always looks in Past.
  */
 export function EventSearch({
 	value,
@@ -14,32 +13,33 @@ export function EventSearch({
 }) {
 	const id = useId()
 	return (
-		<div className="group/search relative flex items-center gap-3 border-border border-b pb-3 transition-colors duration-500 focus-within:border-accent">
+		<div className="flex h-10 items-center gap-2 rounded-md border-2 border-border px-3 font-mono text-sm transition-colors duration-300 focus-within:border-accent">
 			<label
 				htmlFor={id}
-				className="label shrink-0 text-muted-foreground"
+				className="shrink-0 text-muted-foreground"
 			>
-				<span className="text-accent">~ ❯</span> grep
+				<span className="text-accent">~/events ❯</span>{" "}
+				<span className="text-foreground">grep</span>
 			</label>
 			<input
 				id={id}
 				type="search"
 				value={value}
 				onChange={(e) => onChange(e.target.value)}
-				placeholder="title, room, year or 2019–2022"
+				placeholder="title, room or year"
 				aria-label="Search past events by title, location, date or year range"
 				autoComplete="off"
 				spellCheck={false}
-				className="min-w-0 flex-1 bg-transparent font-mono text-[0.9375rem] text-foreground-light caret-accent outline-none placeholder:text-muted-foreground/50 [&::-webkit-search-cancel-button]:hidden"
+				className="min-w-0 flex-1 bg-transparent text-foreground-light caret-accent outline-none placeholder:text-muted-foreground/60 [&::-webkit-search-cancel-button]:hidden"
 			/>
 			{value && (
 				<button
 					type="button"
 					onClick={() => onChange("")}
 					aria-label="Clear search"
-					className="flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-full border border-border text-muted-foreground outline-none transition-colors hover:border-foreground-light hover:text-foreground-light focus-visible:ring-3 focus-visible:ring-ring/50"
+					className="shrink-0 cursor-pointer rounded-sm px-1 text-muted-foreground outline-none transition-colors hover:text-accent focus-visible:ring-2 focus-visible:ring-ring"
 				>
-					<X className="size-3.5" />
+					clear
 				</button>
 			)}
 		</div>

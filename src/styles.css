@@ -524,6 +524,9 @@ body {
 	--gap-in: 6px;
 	--bar-h: 2.75rem;
 	--ease-quint: cubic-bezier(0.23, 1, 0.32, 1);
+	/* Workspaces travel in and out together: an in-out curve keeps both on
+	   screen mid-switch, the way Hyprland slides them. */
+	--ease-ws: cubic-bezier(0.65, 0, 0.35, 1);
 }
 @media (width < 48rem) {
 	:root {
@@ -531,6 +534,7 @@ body {
 	}
 }
 
+@layer components {
 /* A tiled window. The inactive border is the window's own; the focused one
    is a gradient ring drawn by ::before, faded in, so focus animates. */
 .window {
@@ -565,6 +569,7 @@ body {
 }
 .window:not([data-focused]) > .window-body {
 	opacity: 0.88;
+}
 }
 
 /* Window open (popin 90%), once, when it scrolls into view. */
@@ -601,16 +606,24 @@ body {
 .bar {
 	view-transition-name: bar;
 }
+/* The bar and wallpaper don't move or crossfade: they swap in one frame. */
 ::view-transition-group(wallpaper),
-::view-transition-group(bar) {
+::view-transition-group(bar),
+::view-transition-new(bar),
+::view-transition-new(wallpaper) {
 	animation: none;
+}
+::view-transition-old(bar),
+::view-transition-old(wallpaper) {
+	animation: none;
+	opacity: 0;
 }
 @media (prefers-reduced-motion: no-preference) {
 	::view-transition-old(root) {
-		animation: ws-out 450ms var(--ease-quint) both;
+		animation: ws-out 520ms var(--ease-ws) both;
 	}
 	::view-transition-new(root) {
-		animation: ws-in 450ms var(--ease-quint) both;
+		animation: ws-in 520ms var(--ease-ws) both;
 	}
 	html[data-ws-dir="prev"]::view-transition-old(root) {
 		animation-name: ws-out-prev;

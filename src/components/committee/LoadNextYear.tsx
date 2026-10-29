@@ -1,17 +1,20 @@
-import { ArrowDown } from "lucide-react"
 import { useEffect, useRef } from "react"
-import { cn } from "#/lib/utils"
+import { Prompt, Window } from "#/components/ui/window"
 
 /**
  * The archive grows as it is read: once the reader is within reach, the next
  * year renders. It is also a real button (keyboard, screen readers, the
- * prerendered page). Give it a `key` that changes after each load so every
- * mount gets a fresh observer.
+ * prerendered page), shown in a small terminal waiting on the next `ls`.
+ * Give it a `key` that changes after each load so every mount gets a fresh
+ * observer.
  */
 export function LoadNextYear({
+	year,
 	label,
 	onLoad,
 }: {
+	/** The year to load, as in the data ("24-25"). */
+	year: string
 	label: string
 	onLoad: () => void
 }) {
@@ -40,19 +43,19 @@ export function LoadNextYear({
 	}, [])
 
 	return (
-		<button
-			ref={ref}
-			type="button"
-			onClick={() => onLoadRef.current()}
-			className={cn(
-				"label inline-flex h-11 cursor-pointer items-center gap-3 self-center rounded-full border border-border pr-1.5 pl-5 text-foreground outline-none",
-				"transition-colors duration-500 hover:border-foreground-light hover:bg-foreground-light hover:text-background focus-visible:ring-3 focus-visible:ring-ring/50",
-			)}
+		<Window
+			title={`kitty — ls ./${year}`}
+			bodyClassName="flex flex-wrap items-center justify-between gap-3 p-4 md:px-5"
 		>
-			{label}
-			<span className="flex size-8 items-center justify-center rounded-full border border-current/30">
-				<ArrowDown className="size-3.5" />
-			</span>
-		</button>
+			<Prompt path="~/committee" command={`ls ./${year}`} />
+			<button
+				ref={ref}
+				type="button"
+				onClick={() => onLoadRef.current()}
+				className="inline-flex h-10 cursor-pointer items-center rounded-md border-2 border-border px-4 font-mono text-foreground text-sm outline-none transition-colors duration-300 hover:border-accent hover:text-accent focus-visible:ring-2 focus-visible:ring-ring"
+			>
+				Load {label}
+			</button>
+		</Window>
 	)
 }

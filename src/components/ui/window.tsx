@@ -1,6 +1,7 @@
 import {
 	type CSSProperties,
 	type ElementType,
+	type HTMLAttributes,
 	type ReactNode,
 	useRef,
 } from "react"
@@ -31,9 +32,10 @@ export function Window({
 	children: ReactNode
 	/** Pop in on scroll (off for windows that are always on screen). */
 	enter?: boolean
-	id?: string
-	"aria-label"?: string
-}) {
+} & Omit<
+	HTMLAttributes<HTMLElement>,
+	"title" | "children"
+>) {
 	const ref = useRef<HTMLElement>(null)
 	useWindowEnter(ref, 0.12, enter)
 	return (

@@ -1,5 +1,4 @@
-import { type CSSProperties, useRef } from "react"
-import { useWindowEnter } from "#/hooks/useWindowEnter"
+import { Window } from "#/components/ui/window"
 import type {
 	Person,
 	SocialLink,
@@ -7,44 +6,39 @@ import type {
 import { resolvePhoto } from "#/services/committee-photos"
 
 /**
- * One committee member as a figure: a 4:5 portrait that opens like a shutter
- * when it scrolls in, then the name, the role in the terminal voice, and the
- * bio when the member wrote one.
+ * One committee member as a small image-viewer window: the 4:5 portrait,
+ * then the name and, in the terminal voice, the role. Members who wrote a
+ * bio get it under their name, and their links as plain mono rows.
  *
- * Most members never sent a photo; for them the frame becomes a monogram
- * tile on a dotted ground with a home-directory caption, so a wall of them
- * reads as a deliberate system rather than a row of missing images.
+ * Most members never sent a photo; for them the frame shows their initials
+ * and home directory on the muted fill, the way a viewer shows a file it
+ * has nothing to render for, so a wall of them still reads as one system.
  */
 export function MemberCard({
 	person,
-	index,
 	defaultPhoto,
-	stagger,
 }: {
 	person: Person
-	/** 1-based position in the year, shown as the figure number. */
-	index: number
 	defaultPhoto: string
-	/** Delay step for the shutter, so a row opens left to right. */
-	stagger: number
 }) {
-	const ref = useRef<HTMLElement>(null)
-	useWindowEnter(ref, 0.2)
-
 	const photoPath = person.photo?.trim() || defaultPhoto
 	const hasPhoto = photoPath !== defaultPhoto
 	const bio = person.bio?.trim()
 	const links = person.social_links ?? []
+	const user = handle(person.name)
 
 	return (
-		<article
-			ref={ref}
-			className="reveal group/member flex flex-col"
+		<Window
+			as="li"
+			title={
+				hasPhoto
+					? `imv — ${user}.jpg`
+					: `kitty — finger ${user}`
+			}
+			className="group/member"
+			bodyClassName="flex flex-col"
 		>
-			<div
-				className="shutter relative aspect-[4/5] overflow-hidden rounded-sm bg-muted"
-				style={{ "--i": stagger } as CSSProperties}
-			>
+			<div className="relative aspect-4/5 overflow-hidden rounded-t-[calc(var(--radius)-2px)] bg-muted/60">
 				{hasPhoto ? (
 					<img
 						src={resolvePhoto(photoPath)}
@@ -53,35 +47,51 @@ export function MemberCard({
 						height={500}
 						loading="lazy"
 						decoding="async"
-						className="h-full w-full object-cover contrast-[1.05] grayscale-[0.85] transition-[filter,scale] duration-1000 ease-(--ease-out-expo) group-hover/member:scale-[1.03] group-hover/member:grayscale-0 motion-reduce:transition-none"
+						className="h-full w-full object-cover transition-transform duration-700 ease-(--ease-quint) group-hover/member:scale-[1.03] motion-reduce:transition-none"
 					/>
 				) : (
-					<Monogram name={person.name} />
+					<div
+						role="img"
+						aria-label={`${person.name} (no photo)`}
+						className="flex h-full flex-col items-center justify-center gap-2 font-mono"
+					>
+						<span
+							aria-hidden
+							className="text-3xl text-muted-foreground/70 tracking-wide transition-colors duration-300 group-hover/member:text-foreground md:text-4xl"
+						>
+							{initials(person.name)}
+						</span>
+					</div>
 				)}
-				<span className="label absolute top-2.5 left-2.5 rounded-xs bg-background/75 px-1.5 py-0.5 text-foreground-light/85">
-					{String(index).padStart(2, "0")}
+				<span
+					aria-hidden
+					className="absolute bottom-2 left-2 max-w-[calc(100%-1rem)] truncate rounded-sm bg-background/85 px-1.5 py-0.5 font-mono text-[0.6875rem] text-muted-foreground backdrop-blur-sm"
+				>
+					{hasPhoto ? `${user}.jpg` : `~/${user}`}
 				</span>
 			</div>
 
-			<h3 className="mt-4 font-medium text-[1.0625rem] text-foreground-light leading-tight tracking-[-0.015em]">
-				{person.name}
-			</h3>
-			<p className="label mt-2 text-muted-foreground">
-				{person.position}
-			</p>
-			{bio && (
-				<p className="mt-4 whitespace-pre-line text-muted-foreground text-sm leading-relaxed">
-					{bio}
+			<div className="flex flex-1 flex-col border-border border-t-2 p-3 md:p-3.5">
+				<h3 className="font-medium text-[0.9375rem] text-foreground-light leading-snug tracking-[-0.01em]">
+					{person.name}
+				</h3>
+				<p className="mt-1 font-mono text-muted-foreground text-xs leading-snug">
+					{person.position}
 				</p>
-			)}
-			{links.length > 0 && (
-				<ul className="label mt-4 flex flex-wrap gap-x-4 gap-y-2">
-					{links.map((link) => (
-						<SocialItem key={linkKey(link)} link={link} />
-					))}
-				</ul>
-			)}
-		</article>
+				{bio && (
+					<p className="mt-3 whitespace-pre-line text-[0.8125rem] text-muted-foreground leading-relaxed md:text-sm">
+						{bio}
+					</p>
+				)}
+				{links.length > 0 && (
+					<ul className="mt-auto flex flex-wrap gap-x-4 gap-y-1 pt-3 font-mono text-xs">
+						{links.map((link) => (
+							<SocialItem key={linkKey(link)} link={link} />
+						))}
+					</ul>
+				)}
+			</div>
+		</Window>
 	)
 }
 
@@ -95,25 +105,25 @@ function SocialItem({ link }: { link: SocialLink }) {
 	const url = link[icon]
 	const kind = icon.toLowerCase()
 	const label = kind.includes("github")
-		? "GitHub"
+		? "github"
 		: kind.includes("linkedin")
-			? "LinkedIn"
-			: "Website"
+			? "linkedin"
+			: "website"
 	return (
 		<li>
 			<a
 				href={url}
 				target="_blank"
 				rel="noopener noreferrer"
-				className="text-foreground text-link transition-colors duration-300 hover:text-accent"
+				className="text-foreground underline decoration-border underline-offset-4 outline-none transition-colors duration-300 hover:text-accent hover:decoration-accent focus-visible:ring-2 focus-visible:ring-ring"
 			>
-				{label} ↗
+				{label}
 			</a>
 		</li>
 	)
 }
 
-/** "Seán Kelly" -> "SK"; "Seán Kelly" -> "~/skelly". */
+/** "Seán Kelly" -> "SK". */
 function initials(name: string) {
 	const parts = name.split(/\s+/).filter(Boolean)
 	const first = parts[0]?.[0] ?? ""
@@ -122,6 +132,7 @@ function initials(name: string) {
 	return (first + last).toUpperCase()
 }
 
+/** "Seán Kelly" -> "skelly". */
 function handle(name: string) {
 	const ascii = name
 		.normalize("NFD")
@@ -129,44 +140,8 @@ function handle(name: string) {
 		.toLowerCase()
 		.replace(/[^a-z\s-]/g, "")
 	const parts = ascii.split(/[\s-]+/).filter(Boolean)
-	if (parts.length === 0) return "~/member"
+	if (parts.length === 0) return "member"
 	const surname =
 		parts.length > 1 ? parts[parts.length - 1] : ""
-	return `~/${parts[0][0]}${surname}`
-}
-
-const DOTS: CSSProperties = {
-	backgroundImage:
-		"radial-gradient(circle at center, color-mix(in oklab, var(--foreground) 14%, transparent) 0.75px, transparent 1.25px)",
-	backgroundSize: "9px 9px",
-	backgroundPosition: "4px 4px",
-}
-
-/** The stand-in portrait: initials set large on a dotted ground. */
-function Monogram({ name }: { name: string }) {
-	return (
-		<div
-			role="img"
-			aria-label={`${name} (no photo)`}
-			className="absolute inset-0 flex items-center justify-center"
-		>
-			<div
-				aria-hidden
-				className="absolute inset-0 opacity-70 transition-opacity duration-700 group-hover/member:opacity-100"
-				style={DOTS}
-			/>
-			<span
-				aria-hidden
-				className="display relative text-[clamp(3.25rem,6vw,5.5rem)] text-foreground/20 tracking-[-0.06em] transition-colors duration-500 group-hover/member:text-foreground-light"
-			>
-				{initials(name)}
-			</span>
-			<span
-				aria-hidden
-				className="label absolute bottom-3 left-3 text-muted-foreground/70 normal-case tracking-normal"
-			>
-				{handle(name)}
-			</span>
-		</div>
-	)
+	return `${parts[0][0]}${surname}`
 }

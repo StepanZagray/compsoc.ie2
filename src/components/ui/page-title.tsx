@@ -1,5 +1,4 @@
 import type { ReactNode } from "react"
-import { cn } from "#/lib/utils"
 import { Prompt, Window } from "./window"
 
 /**
@@ -27,7 +26,7 @@ export function PageTitle({
 			as="header"
 			title={`kitty — ${command ?? title.toLowerCase()}`}
 			enter={false}
-			className={cn("intro-page", className)}
+			className={className}
 			bodyClassName="p-5 md:p-8"
 		>
 			<Prompt

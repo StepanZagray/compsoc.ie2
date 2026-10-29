@@ -1,60 +1,71 @@
-import { ArrowUp } from "lucide-react"
-import {
-	type CSSProperties,
-	useEffect,
-	useRef,
-	useState,
-} from "react"
-import { RollText } from "#/components/ui/roll-text"
-import { useWindowEnter } from "#/hooks/useWindowEnter"
+import { useEffect, useRef, useState } from "react"
+import { Prompt, Window } from "#/components/ui/window"
 import { prefersReducedMotion } from "#/lib/motion"
 import { cn } from "#/lib/utils"
 import { ARTICLES, type Article } from "./articles"
 
 const pad = (n: string) => n.padStart(2, "0")
 const idOf = (n: string) => `article-${n}`
-const at = (i: number) => ({ "--i": i }) as CSSProperties
+
+/** Clear of the floating bar, plus a little air. */
+const BELOW_BAR = "calc(var(--bar-h) + var(--gap-out) * 2)"
 
 /**
- * The constitution as a long read: a sticky contents column on the left
- * (the article you're reading is lit), the text at a comfortable measure on
- * the right, every article opening on a hairline with its number set large.
+ * The constitution in a document viewer: a narrow outline pane (sticky on
+ * desktop, the article you're reading lit like a selected line) tiled beside
+ * a reading window rendered the way glow shows markdown. On phones the
+ * outline folds into a disclosure above the text.
  */
 export function ConstitutionDocument() {
 	const active = useActiveArticle()
 
 	return (
-		<div className="grid gap-10 md:grid-cols-12 md:gap-6">
-			<aside className="md:col-span-4 lg:col-span-3">
-				<MobileContents />
-				<nav
+		<div className="grid items-start gap-(--gap-in) md:grid-cols-12">
+			<MobileContents />
+			<div
+				className="sticky hidden md:col-span-4 md:block lg:col-span-3"
+				style={{ top: BELOW_BAR }}
+			>
+				<Window
+					title="nvim — outline"
+					as="nav"
 					aria-label="Articles"
-					className="sticky top-28 hidden border-border border-t pt-5 md:block"
+					bodyClassName="flex max-h-[calc(100svh-var(--bar-h)-var(--gap-out)*3)] flex-col p-4 md:p-5"
 				>
-					<p className="label flex justify-between border-border border-b pb-3 text-muted-foreground">
-						<span className="text-foreground">
-							Contents
-						</span>
+					<Prompt command="tree constitution/" />
+					<p className="mt-4 flex justify-between font-mono text-muted-foreground text-xs">
+						<span>outline</span>
 						<span>
 							<span className="text-accent">
 								{pad(active)}
-							</span>{" "}
-							/ {ARTICLES.length}
+							</span>
+							/{ARTICLES.length}
 						</span>
 					</p>
-					<Contents active={active} />
-				</nav>
-			</aside>
-
-			<div className="min-w-0 md:col-span-8 lg:col-span-7 lg:col-start-5">
-				{ARTICLES.map((article) => (
-					<ArticleSection
-						key={article.n}
-						article={article}
-					/>
-				))}
-				<EndMark />
+					<div className="-mx-2 mt-2 min-h-0 overflow-y-auto px-2">
+						<Contents active={active} />
+					</div>
+				</Window>
 			</div>
+
+			<Window
+				title="glow — constitution.md"
+				as="article"
+				aria-label="Constitution"
+				className="md:col-span-8 lg:col-span-9"
+				bodyClassName="px-5 py-6 md:px-10 md:py-8 xl:px-14"
+			>
+				<Prompt command="glow constitution.md" />
+				<div className="max-w-[68ch]">
+					{ARTICLES.map((article) => (
+						<ArticleSection
+							key={article.n}
+							article={article}
+						/>
+					))}
+					<EndMark />
+				</div>
+			</Window>
 		</div>
 	)
 }
@@ -67,7 +78,7 @@ function Contents({
 	onPick?: () => void
 }) {
 	return (
-		<ol className="mt-2 list-none">
+		<ol className="list-none">
 			{ARTICLES.map(({ n, title }) => {
 				const current = n === active
 				return (
@@ -79,34 +90,23 @@ function Contents({
 								current ? "location" : undefined
 							}
 							className={cn(
-								"group/toc flex items-baseline gap-3 py-[0.4rem] text-[0.875rem] leading-snug outline-none transition-colors duration-300 hover:text-foreground-light focus-visible:text-foreground-light",
+								"-mx-2 flex items-baseline gap-3 rounded-sm px-2 py-1.5 text-sm leading-snug outline-none transition-colors duration-200 hover:bg-muted/70 hover:text-foreground-light focus-visible:ring-2 focus-visible:ring-ring",
 								current
-									? "text-foreground-light"
+									? "bg-muted text-foreground-light"
 									: "text-muted-foreground",
 							)}
 						>
 							<span
 								className={cn(
-									"label w-6 shrink-0 tabular-nums transition-colors duration-300",
+									"w-5 shrink-0 font-mono text-xs tabular-nums",
 									current
 										? "text-accent"
-										: "text-muted-foreground/70",
+										: "text-muted-foreground",
 								)}
 							>
 								{pad(n)}
 							</span>
-							<span className="transition-transform duration-500 ease-(--ease-out-expo) group-hover/toc:translate-x-1 motion-reduce:transition-none">
-								{title}
-							</span>
-							<span
-								aria-hidden
-								className={cn(
-									"ml-auto size-1.5 shrink-0 translate-y-[-0.15em] self-center rounded-full bg-accent transition-[opacity,scale] duration-500 ease-(--ease-out-expo)",
-									current
-										? "scale-100 opacity-100"
-										: "scale-0 opacity-0",
-								)}
-							/>
+							<span className="min-w-0">{title}</span>
 						</a>
 					</li>
 				)
@@ -115,82 +115,79 @@ function Contents({
 	)
 }
 
-/** On phones the contents fold into a disclosure above the text. */
+/** On phones the outline folds into a small window above the text. */
 function MobileContents() {
 	const ref = useRef<HTMLDetailsElement>(null)
 	return (
-		<details
-			ref={ref}
-			className="group/details -mt-12 md:hidden"
+		<Window
+			title="nvim — outline"
+			as="nav"
+			aria-label="Articles"
+			className="md:hidden"
 		>
-			<summary className="label flex cursor-pointer list-none items-center justify-between py-4 text-foreground [&::-webkit-details-marker]:hidden">
-				<span>
-					Contents{" "}
-					<span className="text-muted-foreground">
-						({ARTICLES.length} articles)
+			<details ref={ref} className="group/details">
+				<summary className="flex cursor-pointer list-none items-center justify-between gap-4 p-4 font-mono text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
+					<span>
+						<span className="text-accent">~ ❯</span>{" "}
+						<span className="text-foreground">
+							tree constitution/
+						</span>
 					</span>
-				</span>
-				<span
-					aria-hidden
-					className="text-accent transition-transform duration-500 ease-(--ease-out-expo) group-open/details:rotate-45"
-				>
-					+
-				</span>
-			</summary>
-			<div className="pb-4">
-				<Contents
-					onPick={() => {
-						if (ref.current) ref.current.open = false
-					}}
-				/>
-			</div>
-		</details>
+					<span className="text-muted-foreground text-xs">
+						{ARTICLES.length} articles{" "}
+						<span
+							aria-hidden
+							className="inline-block text-accent transition-transform duration-300 ease-(--ease-quint) group-open/details:rotate-90"
+						>
+							›
+						</span>
+					</span>
+				</summary>
+				<div className="px-4 pb-4">
+					<Contents
+						onPick={() => {
+							if (ref.current) ref.current.open = false
+						}}
+					/>
+				</div>
+			</details>
+		</Window>
 	)
 }
 
 function ArticleSection({ article }: { article: Article }) {
-	const ref = useRef<HTMLElement>(null)
-	useWindowEnter(ref, 0.05)
 	const { n, title, body } = article
 
 	return (
 		<section
-			ref={ref}
 			id={idOf(n)}
 			data-article={n}
 			aria-labelledby={`${idOf(n)}-title`}
-			className="reveal scroll-mt-24 pb-16 md:scroll-mt-28 md:pb-24"
+			className="pt-10 pb-2 md:pt-12"
+			style={{
+				scrollMarginTop: `calc(${BELOW_BAR} + var(--gap-out))`,
+			}}
 		>
-			<header className="border-border border-t pt-5">
-				<p className="label fade-up flex justify-between text-muted-foreground">
-					<span>Article</span>
-					<span>§ {pad(n)}</span>
-				</p>
-				<div className="mt-6 flex items-end gap-5 md:mt-8 md:gap-8">
-					<span
-						aria-hidden
-						className="line-mask rise shrink-0 font-light font-mono text-[clamp(3.5rem,7vw,6.5rem)] text-accent tabular-nums leading-[0.8] tracking-[-0.06em]"
-					>
-						<span>{pad(n)}</span>
-					</span>
-					<h2
-						id={`${idOf(n)}-title`}
-						className="display min-w-0 pb-[0.04em] text-[clamp(1.625rem,3vw,2.75rem)] text-foreground-light leading-[1.02] tracking-[-0.035em]"
-					>
-						<span className="sr-only">Article {n}: </span>
-						<span className="line-mask rise">
-							<span style={at(1)}>{title}</span>
-						</span>
-					</h2>
-				</div>
-			</header>
+			<h2
+				id={`${idOf(n)}-title`}
+				className="heading-2 flex items-baseline gap-3 text-foreground-light"
+			>
+				<span
+					aria-hidden
+					className="shrink-0 font-mono font-normal text-accent tabular-nums"
+				>
+					§{pad(n)}
+				</span>
+				<span className="sr-only">Article {n}: </span>
+				<span className="min-w-0">{title}</span>
+			</h2>
 			<div
 				className={cn(
-					"mt-10 max-w-[65ch] space-y-4 text-[1.0625rem] text-foreground/80 leading-relaxed md:mt-14",
+					"mt-5 space-y-3 text-base text-foreground/85 leading-[1.7] md:text-[1.0625rem]",
 					// Plain paragraphs and lists line up with clause text,
 					// past the hanging number column.
-					"[&>:not(.clause)]:pl-[4.5rem] sm:[&>:not(.clause)]:pl-24",
-					"[&_li]:relative [&_li]:pl-5 [&_li]:before:absolute [&_li]:before:left-0 [&_li]:before:text-accent [&_li]:before:content-['—'] [&_ul]:space-y-2",
+					"[&>:not(.clause)]:pl-[4.5rem] sm:[&>:not(.clause)]:pl-[5.5rem]",
+					"[&_li]:relative [&_li]:pl-5 [&_li]:before:absolute [&_li]:before:left-0 [&_li]:before:font-mono [&_li]:before:text-accent [&_li]:before:content-['-'] [&_ul]:space-y-2",
 				)}
 			>
 				{body}
@@ -199,13 +196,16 @@ function ArticleSection({ article }: { article: Article }) {
 	)
 }
 
+/** The end of the file, the way less marks it. */
 function EndMark() {
 	return (
-		<div className="label flex items-center justify-between gap-4 border-border border-t pt-5 text-muted-foreground">
-			<span>
-				<span className="text-accent">EOF</span> · End of
-				constitution
-			</span>
+		<div className="mt-12 flex flex-wrap items-center justify-between gap-4 border-border border-t-2 pt-5">
+			<p className="font-mono text-muted-foreground text-sm">
+				<span className="bg-foreground px-1 text-background">
+					(END)
+				</span>{" "}
+				constitution.md
+			</p>
 			<button
 				type="button"
 				onClick={() => {
@@ -216,10 +216,9 @@ function EndMark() {
 							: "smooth",
 					})
 				}}
-				className="group/roll label inline-flex cursor-pointer items-center gap-2 text-foreground transition-colors hover:text-foreground-light"
+				className="inline-flex h-10 cursor-pointer items-center rounded-md border-2 border-border px-4 font-mono font-semibold text-foreground text-sm outline-none transition-colors duration-300 hover:border-accent hover:text-accent focus-visible:ring-2 focus-visible:ring-ring"
 			>
-				<RollText>Back to top</RollText>
-				<ArrowUp className="size-3.5 transition-transform duration-500 ease-(--ease-out-expo) group-hover/roll:-translate-y-0.5" />
+				Back to top
 			</button>
 		</div>
 	)
