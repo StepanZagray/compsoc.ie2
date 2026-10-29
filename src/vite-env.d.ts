@@ -42,4 +42,12 @@ declare const __BUILD_YEAR__: number
 declare const __EVENT_STATS__: {
 	total: number
 	since: number
+	perYear: Array<{ year: number; count: number }>
+	latest: Array<{
+		Title: string
+		StartDatetime: string
+		EndDatetime: string
+		Location: string
+		EventURL: string
+	}>
 }

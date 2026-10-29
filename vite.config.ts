@@ -18,14 +18,38 @@ const committee = JSON.parse(
 // scripts/sync-events.mjs refreshes before every build.
 const eventSnapshot = JSON.parse(
 	readFileSync("./public/events.json", "utf8"),
-) as { events: Array<{ StartDatetime: string }> }
+) as {
+	events: Array<{
+		Title: string
+		StartDatetime: string
+		EndDatetime: string
+		Location: string
+		EventURL: string
+	}>
+}
+const eventYears = eventSnapshot.events.map(({ StartDatetime }) =>
+	new Date(StartDatetime).getUTCFullYear(),
+)
+const perYear: Record<number, number> = {}
+for (const year of eventYears) perYear[year] = (perYear[year] ?? 0) + 1
 const eventStats = {
 	total: eventSnapshot.events.length,
-	since: Math.min(
-		...eventSnapshot.events.map(({ StartDatetime }) =>
-			new Date(StartDatetime).getUTCFullYear(),
-		),
-	),
+	since: Math.min(...eventYears),
+	// Events per calendar year, oldest first: the hero's activity chart.
+	perYear: Object.entries(perYear)
+		.map(([year, count]) => ({ year: Number(year), count }))
+		.sort((a, b) => a.year - b.year),
+	// The most recent few, for the home page when nothing is scheduled.
+	latest: [...eventSnapshot.events]
+		.sort((a, b) => Date.parse(b.StartDatetime) - Date.parse(a.StartDatetime))
+		.slice(0, 3)
+		.map(({ Title, StartDatetime, EndDatetime, Location, EventURL }) => ({
+			Title,
+			StartDatetime,
+			EndDatetime,
+			Location,
+			EventURL,
+		})),
 }
 
 const committeeSize = String(

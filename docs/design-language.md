@@ -40,3 +40,11 @@ confident: big type, hairlines, lots of space, very few colours.
 - Primary action: pill `rounded-full bg-foreground-light text-background` with a round arrow badge (`ArrowUpRight` from lucide); hover → `bg-accent`. See `JoinButton` in `HeroSection.tsx`.
 - Secondary: round outline `border border-border rounded-full`, hover fills `bg-foreground-light text-background`.
 - Text links in copy: `text-link` class (hairline underline that withdraws on hover).
+
+## Reference-driven details
+
+Patterns borrowed from award-winning tech sites (Next.js Conf, Vercel Ship, Lusion, Daylight; Warp and Linear as unverified design references):
+
+- **Live readout** (Warp's glyph panels, fastfetch): `StatusPanel` in the hero, real build data, including events per year as a block-glyph sparkline (`__EVENT_STATS__.perYear`, from `vite.config.ts`).
+- **Event-first home** (Vercel Ship / Next.js Conf): `UpNextSection` counts down to the next event, or lists the latest three (`__EVENT_STATS__.latest`) when the calendar is empty.
+- **Reactive cursor** (Lusion, Daylight): `CursorRing`, mouse/trackpad only, never replaces the system cursor, off under reduced motion.

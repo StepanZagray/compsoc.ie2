@@ -10,6 +10,7 @@ import { useEffect, useState } from "react"
 import appleTouchIconUrl from "#/assets/img/compsoc/apple-touch-icon.png?format=webp&w=200"
 import faviconUrl from "#/assets/img/compsoc/favicon.png?format=webp&w=200"
 import { NotFound } from "#/components/NotFound"
+import { CursorRing } from "#/components/ui/cursor-ring"
 import { Footer } from "#/components/ui/footer"
 import { NavigationMenuComponent } from "#/components/ui/navigation-menu"
 import { ActiveSectionProvider } from "#/contexts/active-section"
@@ -191,6 +192,7 @@ function RootDocument({
 						<Footer currentPath={currentPath} />
 					</div>
 				</ActiveSectionProvider>
+				<CursorRing />
 				<TanStackDevtools
 					config={{
 						position: "bottom-right",

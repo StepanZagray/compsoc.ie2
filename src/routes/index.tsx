@@ -3,6 +3,7 @@ import AboutSection from "#/components/sections/Home/AboutSection"
 import HeroSection from "#/components/sections/Home/HeroSection"
 import InfographicSection from "#/components/sections/Home/InfographicSection"
 import MarqueeSection from "#/components/sections/Home/MarqueeSection"
+import UpNextSection from "#/components/sections/Home/UpNextSection"
 import { DEFAULT_TITLE, seo } from "#/lib/seo"
 
 export const Route = createFileRoute("/")({
@@ -21,6 +22,7 @@ function HomePage() {
 			<MarqueeSection />
 			<AboutSection />
 			<InfographicSection />
+			<UpNextSection />
 		</main>
 	)
 }

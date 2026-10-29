@@ -523,3 +523,36 @@ body::after {
 :root {
 	--enter: 360ms;
 }
+
+/*
+ * The cursor ring (CursorRing). The outer element is moved by JS; the inner
+ * one draws the ring and animates its size and colour, so the two never
+ * fight over `transform`.
+ */
+.cursor-ring {
+	opacity: 0;
+	transition: opacity 300ms ease;
+}
+.cursor-ring[data-visible] {
+	opacity: 1;
+}
+.cursor-ring > span {
+	display: block;
+	width: 2rem;
+	height: 2rem;
+	margin: -1rem 0 0 -1rem;
+	border-radius: 9999px;
+	border: 1px solid color-mix(in oklch, var(--foreground) 45%, transparent);
+	transition:
+		scale 500ms var(--ease-out-expo),
+		background-color 300ms ease,
+		border-color 300ms ease;
+}
+.cursor-ring[data-hover] > span {
+	scale: 1.75;
+	border-color: transparent;
+	background-color: color-mix(in oklch, var(--accent) 18%, transparent);
+}
+.cursor-ring[data-down] > span {
+	scale: 0.8;
+}

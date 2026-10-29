@@ -18,6 +18,7 @@ import { useTypewriter } from "#/hooks/useTypewriter"
 import { prefersReducedMotion } from "#/lib/motion"
 import { cn } from "#/lib/utils"
 import { ASCII_LOGO, ASCII_LOGO_COLS } from "./ascii-logo"
+import { StatusPanel } from "./StatusPanel"
 
 /** The logo "prints" one terminal row at a time; see .intro-print in styles.css. */
 const row = (n: number) => ({ "--row": n }) as CSSProperties
@@ -161,7 +162,7 @@ const HeroSection = () => {
 					</span>
 				</div>
 
-				<div className="flex flex-1 flex-col justify-between gap-10 pt-8 pb-8 md:pt-10">
+				<div className="flex flex-1 flex-col justify-between gap-8 pt-8 pb-6 md:pt-8">
 					{/* Logo and standfirst. */}
 					<div className="grid items-start gap-8 md:grid-cols-12">
 						<AsciiLogo
@@ -169,7 +170,7 @@ const HeroSection = () => {
 							className="shrink-0 text-[0.5rem] md:col-span-4 md:text-[0.5625rem] lg:text-[0.625rem]"
 						/>
 						<p
-							className="intro-fade max-w-md text-balance text-lg text-muted-foreground leading-snug md:col-span-5 md:col-start-8 md:text-xl"
+							className="intro-fade max-w-md text-balance text-lg text-muted-foreground leading-snug md:col-span-5 md:col-start-8 md:text-xl lg:col-span-4 lg:col-start-5"
 							style={at(4)}
 						>
 							Workshops, hackathons, Capture the Flag and
@@ -179,6 +180,10 @@ const HeroSection = () => {
 							</span>
 							.
 						</p>
+						<StatusPanel
+							className="intro-fade hidden lg:col-span-3 lg:col-start-10 lg:block"
+							style={at(5)}
+						/>
 					</div>
 
 					{/* The name. Each line rises out of its own mask; the
@@ -193,7 +198,7 @@ const HeroSection = () => {
 								Computer Society
 							</span>
 							<span
-								className="line-mask rise text-[clamp(4rem,16.5vw,9.5rem)] md:text-[min(13vw,22vh)]"
+								className="line-mask rise text-[clamp(4rem,16.5vw,9.5rem)] md:text-[min(12.5vw,19vh)]"
 								aria-hidden
 							>
 								<span style={at(1)}>
@@ -204,7 +209,7 @@ const HeroSection = () => {
 								</span>
 							</span>
 							<span
-								className="line-mask rise text-[clamp(4rem,16.5vw,9.5rem)] md:-mt-[0.06em] md:text-right md:text-[min(13vw,22vh)]"
+								className="line-mask rise text-[clamp(4rem,16.5vw,9.5rem)] md:-mt-[0.06em] md:text-right md:text-[min(12.5vw,19vh)]"
 								aria-hidden
 							>
 								<span style={at(2)}>Society</span>
