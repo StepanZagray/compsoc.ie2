@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router"
 import { useEffect } from "react"
+import { ARTICLES } from "#/components/constitution/articles"
 import { ConstitutionDocument } from "#/components/constitution/ConstitutionDocument"
 import { PageTitle } from "#/components/ui/page-title"
 import { PageLayout } from "#/layouts"
@@ -32,8 +33,8 @@ function RouteComponent() {
 		<PageLayout>
 			<PageTitle
 				title="Constitution"
-				command="open constitution.md"
-				subtitle="Everything CompSoc does is set down here, as ratified by the USCG (the University Societies Coordination Group) on 27th May, 2022."
+				subtitle="Everything CompSoc does is set down here, as ratified by the USCG (the University Societies Coordination Group)."
+				meta={`Ratified 27 May 2022 · ${ARTICLES.length} articles`}
 			/>
 			<ConstitutionDocument />
 		</PageLayout>

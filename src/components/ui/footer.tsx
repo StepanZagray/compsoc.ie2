@@ -3,11 +3,14 @@ import { useEffect, useRef } from "react"
 import universityLogoUrl from "#/assets/img/university/universityofgalway.jpg?format=webp&w=100"
 import { WORKSPACES } from "#/constants/workspaces"
 import { useActiveSection } from "#/contexts/active-section"
-import { Prompt } from "./window"
 
 const JOIN_URL =
 	"https://socs.universityofgalway.ie/societies/compsoc"
 const EMAIL = "compsoc@socs.universityofgalway.ie"
+
+/** Footer links: 44px rows on phones, tighter from md where a pointer is likely. */
+const linkClass =
+	"flex min-h-11 items-center text-foreground transition-colors hover:text-accent md:inline-flex md:min-h-0 md:py-1.5"
 
 const elsewhere = [
 	{
@@ -35,103 +38,104 @@ export function Footer(_props: { currentPath?: string }) {
 		// biome-ignore lint/a11y/noStaticElementInteractions: hover only for active-section state, not a control
 		<footer
 			ref={footerRef}
-			className="mt-auto w-full border-border border-t bg-menu/40"
+			className="mt-auto w-full border-border border-t"
 			onMouseEnter={() => setFooterHovered(true)}
 			onMouseLeave={() => setFooterHovered(false)}
 			onTouchEnd={() => setTapOverride("footer")}
 		>
-			<div className="mx-auto grid w-full max-w-6xl grid-cols-2 gap-x-6 gap-y-10 px-4 py-12 md:grid-cols-12 md:px-8 md:py-16">
-				<div className="col-span-2 md:col-span-5">
-					<Prompt command="./join" />
-					<p className="heading-2 mt-3 max-w-sm text-foreground-light">
+			<div className="mx-auto w-full max-w-6xl px-4 pt-14 md:px-8 md:pt-20">
+				<div className="flex flex-col gap-6 md:flex-row md:items-end md:justify-between md:gap-10">
+					<p className="heading-2 max-w-2xl text-foreground-light">
 						Bring a laptop, or don't. Everyone's welcome.
 					</p>
 					<a
 						href={JOIN_URL}
 						target="_blank"
 						rel="noopener noreferrer"
-						className="mt-6 inline-flex h-11 items-center rounded-md bg-accent px-5 font-semibold text-background text-sm outline-none transition-colors duration-300 hover:bg-border-accent focus-visible:ring-2 focus-visible:ring-ring"
+						className="inline-flex h-11 shrink-0 items-center self-start rounded-md bg-accent px-5 font-semibold text-background text-sm outline-none transition-colors duration-300 hover:bg-border-accent focus-visible:ring-2 focus-visible:ring-ring md:self-auto"
 					>
 						Join on YourSpace
 					</a>
 				</div>
 
-				<FooterColumn
-					title="Pages"
-					className="md:col-span-2"
-				>
-					{WORKSPACES.map((ws) => (
-						<li key={ws.link}>
+				<div className="mt-12 grid grid-cols-2 border-border border-t md:mt-16 md:grid-cols-12">
+					<FooterColumn
+						title="Pages"
+						className="md:col-span-3"
+					>
+						{WORKSPACES.map((ws) => (
+							<li key={ws.link}>
+								<Link to={ws.link} className={linkClass}>
+									{ws.name}
+								</Link>
+							</li>
+						))}
+						<li>
 							<Link
-								to={ws.link}
-								className="text-foreground transition-colors hover:text-accent"
+								to="/constitution/"
+								className={linkClass}
 							>
-								{ws.name}
+								Constitution
 							</Link>
 						</li>
-					))}
-					<li>
-						<Link
-							to="/constitution/"
-							className="text-foreground transition-colors hover:text-accent"
-						>
-							Constitution
-						</Link>
-					</li>
-				</FooterColumn>
+					</FooterColumn>
 
-				<FooterColumn
-					title="Elsewhere"
-					className="md:col-span-2"
-				>
-					{elsewhere.map((item) => (
-						<li key={item.text}>
+					<FooterColumn
+						title="Elsewhere"
+						className="border-border border-l pl-4 md:col-span-3 md:pl-6"
+					>
+						{elsewhere.map((item) => (
+							<li key={item.text}>
+								<a
+									href={item.href}
+									target="_blank"
+									rel="noopener noreferrer"
+									className={linkClass}
+								>
+									{item.text}
+								</a>
+							</li>
+						))}
+					</FooterColumn>
+
+					<FooterColumn
+						title="Find us"
+						className="col-span-2 border-border max-md:border-t md:col-span-6 md:border-l md:pl-6"
+					>
+						<li className="flex min-h-11 items-center text-foreground md:min-h-0 md:py-1.5">
+							Áras na Mac Léinn
+						</li>
+						<li className="flex min-h-11 items-center text-muted-foreground md:min-h-0 md:py-1.5">
+							University of Galway
+						</li>
+						<li>
 							<a
-								href={item.href}
-								target="_blank"
-								rel="noopener noreferrer"
-								className="text-foreground transition-colors hover:text-accent"
+								href={`mailto:${EMAIL}`}
+								className="flex min-h-11 items-center break-all font-mono text-muted-foreground text-sm transition-colors hover:text-accent md:inline-flex md:min-h-0 md:py-1.5"
 							>
-								{item.text}
+								{EMAIL}
 							</a>
 						</li>
-					))}
-				</FooterColumn>
-
-				<FooterColumn
-					title="Find us"
-					className="md:col-span-3"
-				>
-					<li className="text-foreground">
-						Áras na Mac Léinn
-					</li>
-					<li className="text-muted-foreground">
-						University of Galway
-					</li>
-					<li>
-						<a
-							href={`mailto:${EMAIL}`}
-							className="break-all text-muted-foreground transition-colors hover:text-accent"
-						>
-							{EMAIL}
-						</a>
-					</li>
-				</FooterColumn>
+					</FooterColumn>
+				</div>
 			</div>
-			<div className="mx-auto flex w-full max-w-6xl items-center gap-3 border-border border-t px-4 py-5 text-muted-foreground text-sm md:px-8">
-				<img
-					src={universityLogoUrl}
-					alt="University of Galway"
-					width={100}
-					height={100}
-					loading="lazy"
-					decoding="async"
-					className="size-8 rounded-sm object-contain"
-				/>
-				<p>
-					© 1977–{__BUILD_YEAR__} University of Galway
-					Computer Society
-				</p>
+
+			<div className="mx-auto mt-10 flex w-full max-w-6xl items-center gap-3 px-4 pb-8 md:mt-14 md:px-8">
+				<div className="flex w-full items-center gap-3 border-border border-t pt-5">
+					<img
+						src={universityLogoUrl}
+						alt="University of Galway"
+						width={100}
+						height={100}
+						loading="lazy"
+						decoding="async"
+						className="size-8 rounded-sm object-contain"
+					/>
+					<p className="label text-muted-foreground">
+						© 1977–{__BUILD_YEAR__} University of Galway
+						Computer Society
+					</p>
+				</div>
 			</div>
 		</footer>
 	)
@@ -147,11 +151,9 @@ function FooterColumn({
 	children: React.ReactNode
 }) {
 	return (
-		<div className={className}>
-			<p className="font-mono text-muted-foreground text-xs">
-				{title}
-			</p>
-			<ul className="mt-2 flex flex-col text-[0.9375rem] [&>li]:py-1.5">
+		<div className={`pt-5 pb-4 ${className ?? ""}`}>
+			<p className="label text-muted-foreground">{title}</p>
+			<ul className="mt-2 flex flex-col text-[0.9375rem]">
 				{children}
 			</ul>
 		</div>

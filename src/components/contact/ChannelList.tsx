@@ -1,7 +1,7 @@
 import {
+	ArrowUpRight,
 	Check,
 	Copy,
-	ExternalLink,
 	type LucideIcon,
 	Mail,
 	UserPlus,
@@ -28,9 +28,9 @@ type Channel = {
 	value: ReactNode
 	/** A short line saying what it's for. */
 	about: string
-	/** What a tap does, shown as the card's action. */
+	/** What a tap does, shown as the row's action. */
 	action: string
-	/** The one primary action in the list (solid accent). */
+	/** The one primary action in the list (its action in the accent). */
 	primary?: boolean
 } /** Opens in a new tab. */ & (
 	| { href: string; copy?: never }
@@ -38,7 +38,7 @@ type Channel = {
 	| { copy: string; href?: never }
 )
 
-/** Every way to reach us, one card each. */
+/** Every way to reach us, one row each. */
 const CHANNELS: ReadonlyArray<Channel> = [
 	{
 		name: "Email",
@@ -90,7 +90,11 @@ const CHANNELS: ReadonlyArray<Channel> = [
 	},
 ]
 
-/** Every way to reach us, as large tappable cards. */
+/**
+ * Every way to reach us, as large hairline rows: the whole row is the tap
+ * target. On phones the icon, the name and address, and the action sit in
+ * three columns; on desktop the address gets its own mono column.
+ */
 export function ChannelList({
 	className,
 }: {
@@ -107,10 +111,13 @@ export function ChannelList({
 			>
 				Get in touch
 			</h2>
-			<ul className="mt-6 grid list-none gap-3 md:grid-cols-2 md:gap-4">
+			<ul className="mt-6 list-none border-border border-t md:mt-8">
 				{CHANNELS.map((channel) => (
-					<li key={channel.name} className="flex">
-						<ChannelCard channel={channel} />
+					<li
+						key={channel.name}
+						className="border-border border-b"
+					>
+						<ChannelRow channel={channel} />
 					</li>
 				))}
 			</ul>
@@ -118,10 +125,10 @@ export function ChannelList({
 	)
 }
 
-const cardClass =
-	"group/card grid w-full cursor-pointer grid-cols-[auto_1fr_auto] items-center gap-x-4 rounded-(--radius) border-2 border-border bg-card p-4 text-left outline-none transition-colors duration-200 hover:border-accent/60 focus-visible:border-accent focus-visible:ring-2 focus-visible:ring-ring md:p-5"
+const rowClass =
+	"group/row grid w-full cursor-pointer grid-cols-[1.5rem_minmax(0,1fr)_auto] items-start gap-x-4 py-5 text-left outline-none transition-colors duration-200 focus-visible:ring-2 focus-visible:ring-ring md:grid-cols-[1.5rem_minmax(0,1fr)_minmax(0,1fr)_7rem] md:items-baseline md:gap-x-8 md:py-7"
 
-function ChannelCard({ channel }: { channel: Channel }) {
+function ChannelRow({ channel }: { channel: Channel }) {
 	const {
 		name,
 		icon: Icon,
@@ -152,41 +159,41 @@ function ChannelCard({ channel }: { channel: Channel }) {
 		? copied
 			? Check
 			: Copy
-		: ExternalLink
+		: ArrowUpRight
 
 	const body = (
 		<>
-			<span
+			<Icon
 				aria-hidden
-				className="flex size-11 items-center justify-center self-start rounded-md border-2 border-border text-accent transition-colors duration-200 group-hover/card:border-accent/60"
-			>
-				<Icon className="size-5" />
-			</span>
+				className="mt-1 size-5 text-muted-foreground transition-colors duration-200 group-hover/row:text-accent md:mt-0 md:translate-y-0.5"
+			/>
 			<span className="min-w-0">
-				<span className="block font-semibold text-foreground-light">
+				<span className="block font-display font-semibold text-foreground-light text-xl leading-tight tracking-tight transition-colors duration-200 [font-stretch:112%] group-hover/row:text-accent md:text-[1.75rem]">
 					{name}
 				</span>
-				<span className="mt-0.5 block font-mono text-foreground text-sm [overflow-wrap:anywhere]">
+				<span className="mt-1 block font-mono text-foreground text-sm [overflow-wrap:anywhere] md:hidden">
 					{value}
 				</span>
-				<span className="mt-1 block text-muted-foreground text-sm leading-snug">
+				<span className="mt-1 block text-muted-foreground text-sm leading-snug md:mt-2 md:text-base">
 					{about}
 				</span>
+			</span>
+			<span className="hidden min-w-0 font-mono text-foreground text-sm [overflow-wrap:anywhere] md:block">
+				{value}
 			</span>
 			<span
 				aria-hidden
 				className={cn(
-					"inline-flex h-11 min-w-11 items-center justify-center gap-1.5 rounded-md px-3 font-semibold text-sm transition-colors duration-200 max-sm:px-0",
-					primary
-						? "bg-accent text-background group-hover/card:bg-border-accent"
-						: "border-2 border-border text-foreground group-hover/card:border-accent group-hover/card:text-accent",
-					copied && "border-accent text-accent",
+					"inline-flex min-h-11 items-center justify-end gap-1.5 self-center font-mono text-sm transition-colors duration-200 md:min-h-0 md:self-baseline",
+					primary || copied
+						? "text-accent"
+						: "text-muted-foreground group-hover/row:text-accent",
 				)}
 			>
-				<ActionIcon className="size-4 shrink-0" />
 				<span className="max-sm:hidden">
 					{copied ? "Copied" : action}
 				</span>
+				<ActionIcon className="size-4 shrink-0" />
 			</span>
 		</>
 	)
@@ -197,7 +204,7 @@ function ChannelCard({ channel }: { channel: Channel }) {
 			<button
 				type="button"
 				onClick={() => copy(text)}
-				className={cardClass}
+				className={rowClass}
 			>
 				{body}
 				<span className="sr-only" aria-live="polite">
@@ -214,7 +221,7 @@ function ChannelCard({ channel }: { channel: Channel }) {
 			href={channel.href}
 			target="_blank"
 			rel="noopener noreferrer"
-			className={cardClass}
+			className={rowClass}
 		>
 			{body}
 			<span className="sr-only">(opens in a new tab)</span>

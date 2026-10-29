@@ -58,8 +58,8 @@ function CommitteePage() {
 		<PageLayout>
 			<PageTitle
 				title="Committee"
-				command="finger --committee"
 				subtitle="The students who run CompSoc: the sitting committee, and the ones who kept the lights on before them."
+				meta={`${CommitteeYears.length} committee years listed, ${fullYear(CommitteeYears[CommitteeYears.length - 1].year)} to ${fullYear(CommitteeYears[0].year)}`}
 			/>
 			<YearFilter
 				years={years}

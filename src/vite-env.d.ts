@@ -51,3 +51,30 @@ declare const __EVENT_STATS__: {
 		EventURL: string
 	}>
 }
+
+/** Every event, grouped by year (newest first) and deduplicated by title. */
+declare const __EVENT_ARCHIVE__: {
+	years: Array<{
+		year: number
+		/** Events that year, counting repeats. */
+		total: number
+		/** One entry per normalised title, in order of first occurrence. */
+		titles: Array<{
+			title: string
+			/** How many times it ran that year. */
+			count: number
+			/** ISO start of the first occurrence. */
+			date: string
+			location: string
+			url: string
+		}>
+	}>
+	/** Events not yet over at build time, soonest first (at most three). */
+	upcoming: Array<{
+		Title: string
+		StartDatetime: string
+		EndDatetime: string
+		Location: string
+		EventURL: string
+	}>
+}

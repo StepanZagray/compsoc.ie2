@@ -2,9 +2,9 @@ import { cn } from "#/lib/utils"
 import { fullYear } from "./year"
 
 /**
- * The year switch: a row of chips, one per committee year plus "All". On
- * phones the row scrolls sideways instead of wrapping; the chosen chip is
- * filled with the accent.
+ * The year switch: a row of small mono buttons, one per committee year plus
+ * "All". The row wraps rather than scrolling sideways, so every year is in
+ * view on a phone; the chosen one is outlined in the accent.
  */
 export function YearFilter({
 	years,
@@ -21,10 +21,10 @@ export function YearFilter({
 	return (
 		<nav
 			aria-label="Committee years"
-			className="-mt-4 md:-mt-6"
+			className="-mt-2 md:-mt-4"
 		>
-			<ul className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] md:mx-0 md:flex-wrap md:px-0 [&::-webkit-scrollbar]:hidden">
-				<li className="shrink-0">
+			<ul className="flex flex-wrap gap-2">
+				<li>
 					<Chip
 						active={selected === null}
 						onClick={onSelectAll}
@@ -34,7 +34,7 @@ export function YearFilter({
 					</Chip>
 				</li>
 				{years.map((year) => (
-					<li key={year} className="shrink-0">
+					<li key={year}>
 						<Chip
 							active={selected === year}
 							onClick={() => onSelect(year)}
@@ -67,10 +67,10 @@ function Chip({
 			aria-label={label}
 			onClick={onClick}
 			className={cn(
-				"flex h-11 cursor-pointer items-center whitespace-nowrap rounded-md border-2 px-4 font-mono text-sm tabular-nums outline-none transition-colors duration-300 focus-visible:ring-2 focus-visible:ring-ring",
+				"flex h-11 cursor-pointer items-center whitespace-nowrap rounded-md border px-3.5 font-mono text-sm tabular-nums outline-none transition-colors duration-200 focus-visible:ring-2 focus-visible:ring-ring",
 				active
-					? "border-accent bg-accent font-semibold text-background"
-					: "border-border text-muted-foreground hover:border-accent hover:text-foreground-light",
+					? "border-accent text-accent"
+					: "border-border text-muted-foreground hover:border-muted-foreground/60 hover:text-foreground-light",
 			)}
 		>
 			{children}

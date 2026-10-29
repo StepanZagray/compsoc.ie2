@@ -1,37 +1,33 @@
-import type { LucideIcon } from "lucide-react"
-import {
-	HardDrive,
-	Mail,
-	SquareTerminal,
-} from "lucide-react"
-
+/**
+ * What an account comes with, set as a spec sheet: one hairline row per
+ * perk, a mono key on the left, then the value and a line on what it means.
+ */
 const perks: {
-	icon: LucideIcon
-	title: string
+	key: string
+	value: string
 	detail: string
 	body: string
 }[] = [
 	{
-		icon: HardDrive,
-		title: "Storage space",
-		detail: "5 GB in /home/you",
+		key: "storage",
+		value: "5 GB",
+		detail: "/home/you",
 		body: "Every account comes provisioned with 5GB of server space by default.",
 	},
 	{
-		icon: SquareTerminal,
-		title: "SSH access",
+		key: "shell",
+		value: "SSH access",
 		detail: "ssh you@compsoc.ie",
 		body: "You get SSH access to your account, with support for tunnelling if you need it.",
 	},
 	{
-		icon: Mail,
-		title: "Email",
+		key: "email",
+		value: "Your own address",
 		detail: "you@compsoc.ie",
 		body: "Members get their own @compsoc.ie email account.",
 	},
 ]
 
-/** What an account comes with: three plain cards. */
 export function PerkList() {
 	return (
 		<section aria-labelledby="perks-heading">
@@ -41,33 +37,29 @@ export function PerkList() {
 			>
 				What you get
 			</h2>
-			<ul className="mt-6 grid gap-3 md:grid-cols-3 md:gap-4">
-				{perks.map(
-					({ icon: Icon, title, detail, body }) => (
-						<li
-							key={title}
-							className="flex flex-col rounded-(--radius) border-2 border-border bg-card p-5 md:p-6"
-						>
-							<div className="flex items-center gap-4">
-								<div className="flex size-11 shrink-0 items-center justify-center rounded-md border-2 border-accent/50 text-accent">
-									<Icon className="size-5" aria-hidden />
-								</div>
-								<div className="min-w-0">
-									<h3 className="heading-3 text-foreground-light">
-										{title}
-									</h3>
-									<p className="mt-0.5 font-mono text-accent text-sm">
-										{detail}
-									</p>
-								</div>
-							</div>
-							<p className="mt-4 text-muted-foreground leading-relaxed">
-								{body}
-							</p>
-						</li>
-					),
-				)}
-			</ul>
+			<dl className="mt-6 border-border border-t md:mt-8">
+				{perks.map(({ key, value, detail, body }) => (
+					<div
+						key={key}
+						className="grid gap-x-8 gap-y-1 border-border border-b py-5 md:grid-cols-[10rem_minmax(0,1fr)_minmax(0,1.4fr)] md:py-6"
+					>
+						<dt className="label pt-1 text-muted-foreground">
+							{key}
+						</dt>
+						<dd className="min-w-0">
+							<span className="block font-semibold text-foreground-light text-lg leading-snug">
+								{value}
+							</span>
+							<span className="mt-0.5 block break-words font-mono text-foreground text-sm">
+								{detail}
+							</span>
+						</dd>
+						<dd className="mt-2 max-w-[60ch] text-muted-foreground leading-relaxed md:mt-0 md:pt-0.5">
+							{body}
+						</dd>
+					</div>
+				))}
+			</dl>
 		</section>
 	)
 }

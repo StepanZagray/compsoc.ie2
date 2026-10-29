@@ -6,14 +6,14 @@ import type {
 import { resolvePhoto } from "#/services/committee-photos"
 
 /**
- * One committee member as a plain card: a square portrait, then name and
- * role. Members who wrote a bio get it under their name, and their links as
- * small mono links.
+ * One committee member: a square portrait, then the name, and the role in
+ * mono. No card around it; the grid's rhythm does the grouping. Members who
+ * wrote a bio get it under their name, and their links as small mono links.
  *
  * Most members never sent a photo; for them the square shows their initials
  * on the muted fill, so a wall of them still reads calmly.
  *
- * In a year with bios the card is `wide`: on phones it lies on its side,
+ * In a year with bios the entry is `wide`: on phones it lies on its side,
  * portrait to the left, so the bio gets a readable line length.
  */
 export function MemberCard({
@@ -33,15 +33,15 @@ export function MemberCard({
 	return (
 		<li
 			className={cn(
-				"flex flex-col overflow-hidden rounded-(--radius) border-2 border-border bg-card",
-				wide && "max-sm:flex-row",
+				"flex min-w-0 flex-col gap-3",
+				wide && "max-sm:flex-row max-sm:gap-4",
 			)}
 		>
 			<div
 				className={cn(
-					"aspect-square overflow-hidden bg-muted/60",
+					"aspect-square overflow-hidden rounded-sm bg-muted/60",
 					wide &&
-						"max-sm:w-28 max-sm:shrink-0 max-sm:self-start max-sm:rounded-br-md max-sm:border-border max-sm:border-r-2 max-sm:border-b-2",
+						"max-sm:w-24 max-sm:shrink-0 max-sm:self-start",
 				)}
 			>
 				{hasPhoto ? (
@@ -70,25 +70,20 @@ export function MemberCard({
 				)}
 			</div>
 
-			<div
-				className={cn(
-					"flex min-w-0 flex-1 flex-col border-border border-t-2 p-3 md:p-4",
-					wide && "max-sm:border-t-0",
-				)}
-			>
-				<h3 className="font-medium text-[0.9375rem] text-foreground-light leading-snug">
+			<div className="flex min-w-0 flex-1 flex-col">
+				<h3 className="font-semibold text-[0.9375rem] text-foreground-light leading-snug">
 					{person.name}
 				</h3>
-				<p className="mt-1 text-muted-foreground text-sm leading-snug">
+				<p className="label mt-0.5 text-muted-foreground">
 					{person.position}
 				</p>
 				{bio && (
-					<p className="mt-3 whitespace-pre-line text-muted-foreground text-sm leading-relaxed">
+					<p className="mt-3 max-w-[60ch] whitespace-pre-line text-muted-foreground text-sm leading-relaxed">
 						{bio}
 					</p>
 				)}
 				{links.length > 0 && (
-					<ul className="mt-auto flex flex-wrap gap-x-4 pt-2 font-mono text-xs">
+					<ul className="mt-1 flex flex-wrap gap-x-4 font-mono text-xs">
 						{links.map((link) => (
 							<SocialItem key={linkKey(link)} link={link} />
 						))}
@@ -119,7 +114,7 @@ function SocialItem({ link }: { link: SocialLink }) {
 				href={url}
 				target="_blank"
 				rel="noopener noreferrer"
-				className="inline-flex min-h-11 items-center text-foreground underline decoration-border underline-offset-4 outline-none transition-colors duration-300 hover:text-accent hover:decoration-accent focus-visible:ring-2 focus-visible:ring-ring"
+				className="inline-flex min-h-11 items-center text-foreground underline decoration-accent/40 underline-offset-4 outline-none transition-colors duration-200 hover:text-accent hover:decoration-accent focus-visible:ring-2 focus-visible:ring-ring"
 			>
 				{label}
 			</a>

@@ -12,7 +12,6 @@ import faviconUrl from "#/assets/img/compsoc/favicon.png?format=webp&w=200"
 import { NotFound } from "#/components/NotFound"
 import { Footer } from "#/components/ui/footer"
 import { NavigationMenuComponent } from "#/components/ui/navigation-menu"
-import { WindowFocus } from "#/components/ui/window-focus"
 import { ActiveSectionProvider } from "#/contexts/active-section"
 import {
 	canonicalUrl,
@@ -125,6 +124,13 @@ export const Route = createRootRoute({
 			},
 			{
 				rel: "preload",
+				href: "/fonts/archivo/archivo-latin-wdth-normal.woff2",
+				as: "font",
+				type: "font/woff2",
+				crossOrigin: "anonymous",
+			},
+			{
+				rel: "preload",
 				href: "/fonts/jetbrains-mono/jetbrains-mono-v24-latin-variable.woff2",
 				as: "font",
 				type: "font/woff2",
@@ -184,7 +190,6 @@ function RootDocument({
 						{children}
 						<Footer currentPath={currentPath} />
 					</div>
-					<WindowFocus />
 				</ActiveSectionProvider>
 				<TanStackDevtools
 					config={{

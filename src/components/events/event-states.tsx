@@ -9,18 +9,19 @@ const SOCS_CALENDAR_URL =
 	"https://socs.universityofgalway.ie/calendar.php?ownerID=MzA="
 
 const button =
-	"inline-flex h-11 items-center justify-center gap-2 rounded-md px-5 font-semibold text-sm outline-none transition-colors duration-300 focus-visible:ring-2 focus-visible:ring-ring max-sm:w-full"
+	"inline-flex h-11 items-center justify-center gap-2 rounded-md px-5 font-semibold text-sm outline-none transition-colors duration-200 focus-visible:ring-2 focus-visible:ring-ring max-sm:w-full"
 const primary = cn(
 	button,
 	"bg-accent text-background hover:bg-border-accent",
 )
 const secondary = cn(
 	button,
-	"cursor-pointer border-2 border-border text-foreground-light hover:border-accent hover:text-accent",
+	"cursor-pointer border border-border text-foreground-light hover:border-accent hover:text-accent",
 )
 
 /**
- * What the listing shows when it has nothing to list: a short heading, a
+ * What the listing shows when it has nothing to list: set between two
+ * hairlines like an empty row of the schedule, with a short heading, a
  * sentence on why, and the next places to go. Buttons stack full width on
  * phones.
  */
@@ -34,11 +35,11 @@ function StateMessage({
 	actions?: ReactNode
 }) {
 	return (
-		<div className="rounded-(--radius) border-2 border-border bg-card px-5 py-6 md:px-8 md:py-8">
+		<div className="border-border border-y py-8 md:py-10">
 			<h2 className="heading-3 text-foreground-light">
 				{line}
 			</h2>
-			<p className="mt-2 max-w-xl text-muted-foreground leading-relaxed">
+			<p className="mt-2 max-w-[60ch] text-muted-foreground leading-relaxed">
 				{children}
 			</p>
 			{actions && (
@@ -104,7 +105,7 @@ export function UpcomingEmpty({
 					>
 						Browse past events
 						{pastCount !== undefined && (
-							<span className="font-mono text-muted-foreground text-xs tabular-nums">
+							<span className="font-mono font-normal text-muted-foreground text-xs tabular-nums">
 								{pastCount}
 							</span>
 						)}
@@ -130,7 +131,7 @@ export function SearchEmpty({
 			line={
 				<>
 					No past events match{" "}
-					<span className="break-all font-mono text-accent">
+					<span className="break-all font-mono font-normal">
 						“{query}”
 					</span>
 				</>
@@ -178,33 +179,30 @@ export function EventsError() {
 	)
 }
 
-/** Placeholder rows while the snapshot loads, with a blinking cursor. */
+/** Placeholder schedule rows while the snapshot loads. */
 export function EventsLoading() {
 	return (
-		<div
-			aria-busy="true"
-			className="overflow-hidden rounded-(--radius) border-2 border-border bg-card"
-		>
+		<div aria-busy="true">
 			<p
-				className="px-4 py-3.5 font-mono text-muted-foreground text-sm md:px-6"
+				className="label pb-3 text-muted-foreground"
 				role="status"
 			>
-				loading events
-				<span
-					aria-hidden
-					className="ml-1 inline-block h-[1.1em] w-[0.6em] translate-y-[0.2em] cursor-blink bg-accent"
-				/>
+				Loading events…
 			</p>
-			<ul aria-hidden>
+			<ul
+				aria-hidden
+				className="divide-y divide-border border-border border-y"
+			>
 				{[0, 1, 2].map((i) => (
 					<li
 						key={i}
-						className={cn(
-							"grid grid-cols-[3.25rem_1fr] gap-x-4 border-border border-t px-4 py-4 md:grid-cols-[4.5rem_1fr] md:gap-x-6 md:px-6 md:py-5",
-						)}
+						className="grid grid-cols-[3.5rem_minmax(0,1fr)] gap-x-4 py-5 md:grid-cols-[6.5rem_minmax(0,1fr)] md:gap-x-8 md:py-6"
 						style={{ opacity: 1 - i * 0.3 }}
 					>
-						<span className="h-14 w-10 rounded-sm bg-muted" />
+						<span className="flex flex-col gap-2">
+							<span className="h-7 w-9 rounded-sm bg-muted" />
+							<span className="h-3 w-8 rounded-sm bg-muted/60" />
+						</span>
 						<span className="flex flex-col gap-2">
 							<span className="h-5 w-3/4 max-w-md rounded-sm bg-muted" />
 							<span className="h-3.5 w-full max-w-lg rounded-sm bg-muted/60" />

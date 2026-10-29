@@ -1,7 +1,10 @@
 import { createFileRoute } from "@tanstack/react-router"
 import { useEffect, useMemo, useState } from "react"
 import { eventYear } from "#/components/events/event-date"
-import { EventRow } from "#/components/events/event-row"
+import {
+	EventRow,
+	type EventStatus,
+} from "#/components/events/event-row"
 import { EventSearch } from "#/components/events/event-search"
 import {
 	EventsError,
@@ -184,7 +187,7 @@ function RouteComponent() {
 			? past.length
 			: pastTotal
 
-	// Past reads as one card per archive year; Upcoming is a single card.
+	// Past reads as one block of rows per archive year; Upcoming is one block.
 	const groups = useMemo(() => {
 		if (activeTab === "upcoming")
 			return [{ year: null, events: visibleEvents }]
@@ -204,12 +207,29 @@ function RouteComponent() {
 	const ready = !isLoading && !isError
 	const remaining = events.length - visibleCount
 
+	// The schedule is time-aware: whatever is on right now, and the next
+	// thing coming up, carry the accent. Rows only render in the browser
+	// (events load in an effect), so reading the clock here is safe.
+	const statusOf = useMemo(() => {
+		if (activeTab !== "upcoming") return () => null
+		const now = Date.now()
+		const next = upcoming.find(
+			(event) => Date.parse(event.StartDatetime) > now,
+		)
+		return (event: EventType): EventStatus =>
+			Date.parse(event.StartDatetime) <= now
+				? "now"
+				: event === next
+					? "next"
+					: null
+	}, [activeTab, upcoming])
+
 	return (
 		<PageLayout>
 			<PageTitle
 				title="Events"
-				command="ls ./events"
-				subtitle={`Workshops, talks, hackathons and socials. What's coming up next, and all ${__EVENT_STATS__.total} events we've run since ${__EVENT_STATS__.since}.`}
+				subtitle="Workshops, talks, hackathons and socials: what's coming up next, and the archive of everything we've run."
+				meta={`${__EVENT_STATS__.total} events since ${__EVENT_STATS__.since}`}
 			/>
 
 			<section
@@ -218,9 +238,9 @@ function RouteComponent() {
 						? "Upcoming events"
 						: "Past events"
 				}
-				className="-mt-2 flex flex-col gap-6 md:-mt-4 md:gap-8"
+				className="flex flex-col gap-8 md:gap-10"
 			>
-				<div className="flex flex-col gap-3 md:flex-row md:items-start md:gap-4">
+				<div className="flex flex-col gap-5 md:flex-row md:items-end md:justify-between md:gap-10 md:border-border md:border-b">
 					<EventTabs
 						active={activeTab}
 						counts={{
@@ -228,12 +248,12 @@ function RouteComponent() {
 							past: knownPast,
 						}}
 						onSelect={selectTab}
-						className="md:w-80 md:shrink-0"
+						className="max-md:border-border max-md:border-b"
 					/>
 					<EventSearch
 						value={pastSearchQuery}
 						onChange={setQuery}
-						className="md:flex-1"
+						className="md:w-[22rem] md:pb-4"
 					/>
 				</div>
 
@@ -256,39 +276,39 @@ function RouteComponent() {
 						<PastEmpty />
 					)
 				) : (
-					<div className="flex flex-col gap-8 md:gap-10">
+					<div>
 						<p
-							className="-mb-4 font-mono text-muted-foreground text-sm md:-mb-6"
+							className="label pb-3 text-muted-foreground tabular-nums"
 							aria-live="polite"
 						>
 							{activeTab === "upcoming"
-								? `${events.length} upcoming ${events.length === 1 ? "event" : "events"}`
+								? `${events.length} upcoming ${events.length === 1 ? "event" : "events"} · times in Irish time`
 								: query
 									? `${events.length} ${events.length === 1 ? "match" : "matches"} for “${query}”`
-									: `${events.length} past events`}
+									: `${events.length} past events, newest first`}
 						</p>
-						{groups.map((group) => (
-							<div
-								key={group.year ?? "upcoming"}
-								className="flex flex-col gap-3"
-							>
-								{group.year && (
-									<YearHead
-										year={group.year}
-										count={perYear.get(group.year) ?? 0}
-									/>
-								)}
-								<ul className="divide-y divide-border overflow-hidden rounded-(--radius) border-2 border-border bg-card">
-									{group.events.map((event) => (
-										<EventRow
-											key={`${event.EventID}-${event.EventDetailsID}`}
-											event={event}
-											showYear={activeTab === "upcoming"}
+						<div className="flex flex-col gap-12 md:gap-16">
+							{groups.map((group) => (
+								<div key={group.year ?? "upcoming"}>
+									{group.year && (
+										<YearHead
+											year={group.year}
+											count={perYear.get(group.year) ?? 0}
 										/>
-									))}
-								</ul>
-							</div>
-						))}
+									)}
+									<ul className="divide-y divide-border border-border border-y">
+										{group.events.map((event) => (
+											<EventRow
+												key={`${event.EventID}-${event.EventDetailsID}`}
+												event={event}
+												showYear={activeTab === "upcoming"}
+												status={statusOf(event)}
+											/>
+										))}
+									</ul>
+								</div>
+							))}
+						</div>
 					</div>
 				)}
 
@@ -304,7 +324,7 @@ function RouteComponent() {
 								})
 							}
 						/>
-						<span className="font-mono text-muted-foreground text-xs tabular-nums">
+						<span className="label text-muted-foreground tabular-nums">
 							{visibleEvents.length} of {events.length}{" "}
 							shown
 						</span>
@@ -315,7 +335,7 @@ function RouteComponent() {
 	)
 }
 
-/** An archive year: the heading over its card, with how many it holds. */
+/** An archive year: a wide numeral over its rows, with how many it holds. */
 function YearHead({
 	year,
 	count,
@@ -324,11 +344,11 @@ function YearHead({
 	count: number
 }) {
 	return (
-		<div className="flex items-baseline justify-between gap-4">
+		<div className="flex items-baseline justify-between gap-4 pb-4">
 			<h2 className="heading-2 text-foreground-light tabular-nums">
 				{year}
 			</h2>
-			<span className="font-mono text-muted-foreground text-xs tabular-nums">
+			<span className="label text-muted-foreground tabular-nums">
 				{count} {count === 1 ? "event" : "events"}
 			</span>
 		</div>

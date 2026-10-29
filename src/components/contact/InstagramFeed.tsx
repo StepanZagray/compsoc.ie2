@@ -19,13 +19,13 @@ export function InstagramFeed({
 					>
 						On Instagram
 					</h2>
-					<p className="mt-3 text-muted-foreground leading-relaxed">
+					<p className="mt-3 max-w-[40ch] text-muted-foreground leading-relaxed">
 						Photos from our events and workshops, posted by{" "}
 						<a
 							href={PROFILE}
 							target="_blank"
 							rel="noopener noreferrer"
-							className="text-foreground-light underline decoration-accent/40 underline-offset-4 transition-colors hover:decoration-accent"
+							className="text-foreground-light underline decoration-accent/40 underline-offset-4 transition-colors hover:text-accent hover:decoration-accent"
 						>
 							@compsocgalway
 						</a>
@@ -39,7 +39,7 @@ export function InstagramFeed({
 				    crops it where the grid ends (~147px / ~157px + 2/3 width,
 				    measured), so the frame ends on the photos. The embed's
 				    header links to the profile. */}
-				<div className="@container w-full max-w-md overflow-hidden rounded-(--radius) border-2 border-border bg-muted lg:col-span-5">
+				<div className="@container w-full max-w-md overflow-hidden rounded-sm border border-border bg-muted lg:col-span-5">
 					<div className="@min-[480px]:h-[calc(157px+66.667cqw)] h-[calc(147px+66.667cqw)] overflow-hidden">
 						<iframe
 							title="CompSoc Galway on Instagram"

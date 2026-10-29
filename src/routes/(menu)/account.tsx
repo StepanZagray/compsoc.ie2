@@ -21,7 +21,6 @@ function RouteComponent() {
 		<PageLayout>
 			<PageTitle
 				title="Account"
-				command="ssh you@compsoc.ie"
 				subtitle="Every CompSoc member gets free access to an account on our servers: storage, a shell, and an address of their own."
 			/>
 			<PerkList />

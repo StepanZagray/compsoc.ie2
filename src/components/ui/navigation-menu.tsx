@@ -75,7 +75,7 @@ function NavigationMenuComponent({
 	return (
 		// biome-ignore lint/a11y/noStaticElementInteractions: hover only for active-section state
 		<header
-			className="intro-bar bar fixed inset-x-(--gap-out) top-(--gap-out) z-1000"
+			className="bar fixed inset-x-(--gap-out) top-(--gap-out) z-1000"
 			onMouseEnter={() => setMenuHovered(true)}
 			onMouseLeave={() => setMenuHovered(false)}
 			onTouchEnd={() => setTapOverride("menu")}

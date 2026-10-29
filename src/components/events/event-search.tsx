@@ -2,8 +2,8 @@ import { Search, X } from "lucide-react"
 import { useId } from "react"
 
 /**
- * The archive search: an ordinary search field (the placeholder is the one
- * `grep` nod). Searching always looks through Past.
+ * The archive search: an ordinary search field with a one-line hint under
+ * it. Searching always looks through Past.
  */
 export function EventSearch({
 	value,
@@ -21,7 +21,7 @@ export function EventSearch({
 			<label htmlFor={id} className="sr-only">
 				Search past events
 			</label>
-			<div className="flex h-12 items-center gap-2 rounded-(--radius) border-2 border-border bg-card pl-3 transition-colors duration-200 focus-within:border-accent md:h-14">
+			<div className="flex h-12 items-center gap-2 rounded-md border border-border pl-3 transition-colors duration-200 focus-within:border-accent hover:border-muted-foreground/50">
 				<Search
 					aria-hidden
 					className="size-4 shrink-0 text-muted-foreground"
@@ -31,12 +31,12 @@ export function EventSearch({
 					type="search"
 					value={value}
 					onChange={(e) => onChange(e.target.value)}
-					placeholder="grep past events…"
+					placeholder="Search past events"
 					aria-describedby={hintId}
 					autoComplete="off"
 					spellCheck={false}
 					enterKeyHint="search"
-					className="h-full min-w-0 flex-1 bg-transparent text-base text-foreground-light caret-accent outline-none placeholder:font-mono placeholder:text-muted-foreground placeholder:text-sm [&::-webkit-search-cancel-button]:hidden"
+					className="h-full min-w-0 flex-1 bg-transparent text-base text-foreground-light caret-accent outline-none placeholder:text-muted-foreground [&::-webkit-search-cancel-button]:hidden"
 				/>
 				{value && (
 					<button
@@ -51,10 +51,9 @@ export function EventSearch({
 			</div>
 			<p
 				id={hintId}
-				className="mt-2 text-muted-foreground text-sm"
+				className="label mt-2 text-muted-foreground"
 			>
-				By title, room, date, or a year range like
-				2019–2022.
+				By title, room, date, or a year range like 2019–2022
 			</p>
 		</div>
 	)

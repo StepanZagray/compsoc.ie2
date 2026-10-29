@@ -1,69 +1,66 @@
-# Design language
+# Design language: "Fig. 1977"
 
-The site is a clean, readable dark site with a **few** Linux/tech nods. The
-one place it goes all in is the home hero: a riced Hyprland desktop (tiled
-windows on the campus wallpaper: fastfetch, a calendar, btop). Everything else
-is ordinary sections — headings, prose, lists, a few cards — with the shell
-flavour kept to small touches: a prompt line over a page or section heading,
-mono metadata, the odd terminal block where it carries real content (the
-account request fields, the 404). **Not everything is a tile.**
+CompSoc is Ireland's oldest computer society (1977, when the university was
+UCG). The site reads like a well-made technical document about a living
+system: big, wide headlines; plain prose; small mono captions that carry real
+data. It is dark by default and uses only the project's existing colour tokens.
 
-Navigation must be obvious: the bar shows pages by name; on phones a menu
-button opens a panel of large rows. Every tap target is at least 44px.
+There is **one** loud thing, the home hero: the campus photo rendered live as
+terminal glyphs, with a lens that follows the pointer (or drifts on its own on
+touch screens) and shows the real photo underneath. Everything else is quiet
+and disciplined so that moment lands.
 
-In the hero, restraint is what makes a
-rice look good: one gap, one border width, one radius, one accent, short eased
-motion. Follow these values exactly; anything not listed here is a review item.
+Linux/tech references are few and earned: the glyph hero, mono data captions,
+`ssh you@compsoc.ie` where it is literally true (accounts), the workspace slide
+between pages. No tiles, no window chrome, no fake terminals around ordinary
+content.
 
-Research behind this: `/docs` notes from the rice survey (end-4/dots-hyprland,
-Omarchy, caelestia, Hyprland wiki) and Anthropic's frontend-design guidance.
+## Colour (existing tokens only — never add colours)
 
-## Tokens
-
-| Token | Value | Rice equivalent |
+| Role | Token | Use |
 |---|---|---|
-| `--gap-out` | 10px (8px on phones) | `gaps_out` |
-| `--gap-in` | 6px | `gaps_in` |
-| window border | 2px, `--border` | `border_size = 2`, inactive border |
-| focused border | 45° gradient `--accent` → `--border-accent` | `col.active_border` |
-| radius | `--radius` (0.625rem) | `rounding = 10` |
-| window fill | `--background` at 88%, `backdrop-blur 12px` | opacity + blur |
-| shadow | `0 2px 20px rgb(0 0 0 / .25)` | `shadow range 20` |
-| inactive dim | content at 88% opacity | `dim_inactive`, small strength |
-| motion | `--ease-quint` `cubic-bezier(0.23,1,0.32,1)`, 200–450ms | `easeOutQuint` |
-| window open | scale .9 → 1 + fade, 300ms | `popin 90%` |
-| workspace switch | horizontal slide, 450ms | `workspaces, slide` |
+| ground | `--background` (gray 950) | page |
+| panel | `--menu` (gray 900) | the bar, the rare raised surface |
+| rule | `--border` (gray 800) | 1px hairlines between rows/sections |
+| quiet | `--muted-foreground` (gray 400) | captions, secondary text |
+| text | `--foreground` / `--foreground-light` | prose / headlines |
+| signal | `--accent` (sky 500), `--border-accent` (sky 400) | live or actionable things only: links, the lens, "next event", the primary button, focus |
 
-Colours are the project's existing tokens in `src/styles.css` (Tailwind gray/sky).
-**Never add colours.** Accent (sky) marks focus and the prompt; nothing else is
-coloured.
+Accent is a signal, not decoration: if something is sky-blue it is either
+clickable, live, or the one thing you should look at.
 
 ## Type
 
-- **JetBrains Mono** — the desktop's one mono face: terminals, the bar, metadata, keys/values.
-- **Geist** — the UI sans: headings and running prose inside windows (like a GUI app or `glow`-rendered markdown).
-- Poppins only in the brand lockup (as on the banners).
-- No display-scale poster type, no accent words inside headings, no tracked all-caps eyebrows above every section.
+- **Archivo, 125% width** (`font-display`, utilities `heading-1/2/3`,
+  `display`): headlines only, sentence case, tight tracking, bold. This is the
+  posters' wide type, set upright.
+- **Geist** (`font-sans`): prose and UI.
+- **JetBrains Mono** (`font-mono`, utility `label`): dates, places, counts,
+  figure captions, keyboard-ish strings. Lowercase or sentence case, never
+  tracked all-caps.
+- Poppins: the logo lockup only.
 
-## Components
+## Structure
 
-- `Window` (`src/components/ui/window.tsx`): the tile. Props: `title` (shown in the bar when focused, like a window title), `as`, `className`. Focus follows the mouse (pointer devices) or the screen centre (touch), handled globally by `WindowFocus`.
-- Terminal content: a prompt line `~ ❯ command` (`Prompt`), then output.
-- `PageTitle`: small prompt line + `h1` + standfirst (no window). `SectionHead`: optional prompt + `h2`.
-- Lists are rows separated by `border-border` lines; mono for dates/metadata, Geist for titles.
-- Primary action: solid accent button with `--radius-md`; secondary: bordered. No pills, no arrow badges on everything.
-
-## Layout
-
-- Inner pages: `PageLayout` (max-w-6xl column, px-4/md:px-8). Sections separated by space; cards (`border-2 border-border rounded-(--radius) bg-card`) only where grouping helps.
-- Only the home hero uses `Window` tiles and the wallpaper.
+- Rows separated by 1px `border-border` rules are the default grouping device.
+  Use a bordered card only when something is genuinely a discrete object.
+- Real images get a mono caption, datasheet style: `Fig. 1 — The Quadrangle,
+  53.279° N 9.060° W`. Figures are numbered per page only when there are
+  several on the page.
+- Numbers shown must be real (from `__EVENT_STATS__`, committee data, etc.).
+- Mobile first: every tap target ≥ 44px, no horizontal overflow, the bar is a
+  simple strip with a Menu panel under md.
 
 ## Motion
 
-- Windows pop in (`.window` + `useWindowEnter`) once when scrolled into view.
-- Page navigation slides like a workspace switch (View Transitions; direction from the workspace number). The bar and wallpaper don't move.
-- Everything is off under `prefers-reduced-motion`.
+- The hero glyph field (pauses off-screen; static under reduced motion).
+- Page navigation slides like a workspace switch (View Transitions).
+- Elsewhere: at most a short fade/rise as content enters. No marquees, no
+  scramble-on-hover, no parallax.
 
-## Avoid (AI tells)
+## Avoid
 
-Poster-sized display type, accent-one-word headlines, numbered eyebrows that don't encode real order, pill buttons with arrow badges everywhere, marquees, giant footer wordmarks, custom cursors, decorative gradients/blobs, grain overlays.
+Tiles/window chrome on content, accent words inside headings, tracked caps
+eyebrows, decorative 01/02/03 numbering, pill buttons with arrow badges, giant
+footer wordmarks, custom cursors, gradients/blobs, grain, invented history or
+stats, emoji.

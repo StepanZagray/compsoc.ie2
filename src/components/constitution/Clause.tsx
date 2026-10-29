@@ -24,13 +24,15 @@ export function Clause({
 				sub
 					? "grid-cols-[2.75rem_1fr] gap-x-2 pl-[4.5rem] sm:pl-[5.5rem]"
 					: "grid-cols-[3.75rem_1fr] gap-x-3 sm:grid-cols-[4.5rem_1fr] sm:gap-x-4",
-				head && "mt-8! font-medium text-foreground-light",
+				head && "mt-8! font-semibold text-foreground-light",
 			)}
 		>
 			<span
 				className={cn(
 					"font-mono text-[0.8125rem] tabular-nums",
-					head ? "text-accent" : "text-muted-foreground",
+					head
+						? "text-foreground-light"
+						: "text-muted-foreground",
 				)}
 			>
 				{n}

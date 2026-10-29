@@ -4,7 +4,6 @@ import { prefersReducedMotion } from "#/lib/motion"
 import { cn } from "#/lib/utils"
 import { ARTICLES, type Article } from "./articles"
 
-const pad = (n: string) => n.padStart(2, "0")
 const idOf = (n: string) => `article-${n}`
 
 /** Clear of the floating bar, plus a little air. */
@@ -27,16 +26,13 @@ export function ConstitutionDocument() {
 				className="sticky hidden md:col-span-4 md:block lg:col-span-3"
 				style={{ top: BELOW_BAR }}
 			>
-				<p className="flex items-baseline justify-between font-medium text-foreground-light text-sm">
+				<p className="flex items-baseline justify-between font-semibold text-foreground-light text-sm">
 					Contents
-					<span className="font-mono font-normal text-muted-foreground text-xs tabular-nums">
-						<span className="text-accent">
-							{pad(active)}
-						</span>
-						/{pad(String(ARTICLES.length))}
+					<span className="label font-normal text-muted-foreground tabular-nums">
+						Article {active} of {ARTICLES.length}
 					</span>
 				</p>
-				<div className="-mx-2 mt-3 max-h-[calc(100svh-var(--bar-h)-var(--gap-out)*2-5rem)] overflow-y-auto border-border border-t-2 px-2 pt-3 pb-2">
+				<div className="-mx-2 mt-3 max-h-[calc(100svh-var(--bar-h)-var(--gap-out)*2-5rem)] overflow-y-auto border-border border-t px-2 pt-2 pb-2">
 					<Contents active={active} />
 				</div>
 			</nav>
@@ -80,21 +76,21 @@ function Contents({
 								current ? "location" : undefined
 							}
 							className={cn(
-								"-mx-2 flex min-h-11 items-center gap-3 rounded-md px-2 py-2 text-sm leading-snug outline-none transition-colors duration-200 hover:bg-muted/70 hover:text-foreground-light focus-visible:ring-2 focus-visible:ring-ring md:min-h-0 md:py-1.5",
+								"-mx-2 flex min-h-11 items-baseline gap-3 rounded-sm border-l-2 px-2 py-2.5 text-sm leading-snug outline-none transition-colors duration-200 hover:text-foreground-light focus-visible:ring-2 focus-visible:ring-ring md:min-h-0 md:py-1.5",
 								current
-									? "bg-muted text-foreground-light"
-									: "text-muted-foreground",
+									? "border-accent text-foreground-light"
+									: "border-transparent text-muted-foreground",
 							)}
 						>
 							<span
 								className={cn(
 									"w-5 shrink-0 font-mono text-xs tabular-nums",
 									current
-										? "text-accent"
+										? "text-foreground-light"
 										: "text-muted-foreground",
 								)}
 							>
-								{pad(n)}
+								{n}
 							</span>
 							<span className="min-w-0">{title}</span>
 						</a>
@@ -120,15 +116,15 @@ function MobileContents({ active }: { active: string }) {
 		>
 			<details
 				ref={ref}
-				className="group/details rounded-(--radius) border-2 border-border bg-card shadow-[0_2px_20px_rgb(0_0_0/.25)]"
+				className="group/details rounded-md border border-border bg-menu shadow-[0_2px_20px_rgb(0_0_0/.25)]"
 			>
-				<summary className="flex min-h-12 cursor-pointer list-none items-center gap-3 rounded-[calc(var(--radius)-2px)] px-4 py-2 outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
-					<span className="shrink-0 font-medium text-foreground-light text-sm">
+				<summary className="flex min-h-12 cursor-pointer list-none items-center gap-3 rounded-md px-4 py-2 outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
+					<span className="shrink-0 font-semibold text-foreground-light text-sm">
 						Contents
 					</span>
 					<span className="min-w-0 flex-1 truncate text-muted-foreground text-sm">
-						<span className="font-mono text-accent text-xs">
-							{pad(active)}
+						<span className="font-mono text-xs tabular-nums">
+							{active}
 						</span>{" "}
 						{current?.title}
 					</span>
@@ -137,7 +133,7 @@ function MobileContents({ active }: { active: string }) {
 						className="size-4 shrink-0 text-muted-foreground transition-transform duration-300 ease-(--ease-quint) group-open/details:rotate-180"
 					/>
 				</summary>
-				<div className="max-h-[60svh] overflow-y-auto border-border border-t-2 px-4 py-2">
+				<div className="max-h-[60svh] overflow-y-auto border-border border-t px-4 py-2">
 					<Contents
 						active={active}
 						onPick={() => {
@@ -167,18 +163,21 @@ function ArticleSection({
 			className={cn(
 				// Clear of the bar, and on phones the sticky contents too.
 				"scroll-mt-[calc(var(--bar-h)+var(--gap-out)*3+3.25rem)] pb-2 md:scroll-mt-[calc(var(--bar-h)+var(--gap-out)*3)]",
-				first ? "pt-0" : "pt-10 md:pt-12",
+				first ? "pt-0" : "pt-10 md:pt-14",
 			)}
 		>
 			<h2
 				id={`${idOf(n)}-title`}
-				className="heading-2 flex items-baseline gap-3 text-foreground-light"
+				className={cn(
+					"heading-2 grid grid-cols-[3.75rem_1fr] items-baseline gap-x-3 text-foreground-light sm:grid-cols-[4.5rem_1fr] sm:gap-x-4",
+					!first && "border-border border-t pt-6 md:pt-8",
+				)}
 			>
 				<span
 					aria-hidden
-					className="shrink-0 font-mono font-normal text-accent tabular-nums"
+					className="font-mono font-normal text-muted-foreground tabular-nums"
 				>
-					§{pad(n)}
+					{n}
 				</span>
 				<span className="sr-only">Article {n}: </span>
 				<span className="min-w-0">{title}</span>
@@ -189,7 +188,7 @@ function ArticleSection({
 					// Plain paragraphs and lists line up with clause text,
 					// past the hanging number column.
 					"[&>:not(.clause)]:pl-[4.5rem] sm:[&>:not(.clause)]:pl-[5.5rem]",
-					"[&_li]:relative [&_li]:pl-5 [&_li]:before:absolute [&_li]:before:left-0 [&_li]:before:font-mono [&_li]:before:text-accent [&_li]:before:content-['-'] [&_ul]:space-y-2",
+					"[&_li]:relative [&_li]:pl-5 [&_li]:before:absolute [&_li]:before:left-0 [&_li]:before:font-mono [&_li]:before:text-muted-foreground [&_li]:before:content-['-'] [&_ul]:space-y-2",
 				)}
 			>
 				{body}
@@ -201,8 +200,8 @@ function ArticleSection({
 /** The end of the document, with a way back up. */
 function EndMark() {
 	return (
-		<div className="mt-12 flex flex-wrap items-center justify-between gap-4 border-border border-t-2 pt-5">
-			<p className="font-mono text-muted-foreground text-sm">
+		<div className="mt-12 flex flex-wrap items-center justify-between gap-4 border-border border-t pt-5">
+			<p className="label text-muted-foreground">
 				End of the constitution
 			</p>
 			<button
@@ -215,7 +214,7 @@ function EndMark() {
 							: "smooth",
 					})
 				}}
-				className="inline-flex h-11 cursor-pointer items-center rounded-md border-2 border-border px-4 font-semibold text-foreground text-sm outline-none transition-colors duration-300 hover:border-accent hover:text-accent focus-visible:ring-2 focus-visible:ring-ring"
+				className="inline-flex h-11 cursor-pointer items-center rounded-md border border-border px-4 font-semibold text-foreground-light text-sm outline-none transition-colors duration-200 hover:border-accent hover:text-accent focus-visible:ring-2 focus-visible:ring-ring"
 			>
 				Back to top
 			</button>

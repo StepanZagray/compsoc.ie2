@@ -3,7 +3,6 @@ import type { ReactNode } from "react"
 import uog2 from "#/assets/img/university/UoG2.jpg?format=webp&w=640;1024;1600&as=img"
 import uog3 from "#/assets/img/university/UoG3.jpg?format=webp&w=480;768;1000&as=img"
 import uog4 from "#/assets/img/university/UoG4.jpg?format=webp&w=480;768;1000&as=img"
-import { SectionHead } from "#/components/ui/section-head"
 
 type Picture = {
 	src: string
@@ -12,21 +11,57 @@ type Picture = {
 	h: number
 }
 
+/** A few plain facts, set like the spec block on a datasheet. */
+const facts: { key: string; value: ReactNode }[] = [
+	{
+		key: "est.",
+		value: "1977, when the university was still UCG",
+	},
+	{
+		key: "oldest",
+		value: "Computer-related society in Ireland",
+	},
+	{
+		key: "constitution",
+		value: "Ratified by the USCG, 27 May 2022",
+	},
+]
+
 /**
- * About: who we are, what we're for, and where it's written down, beside a
- * few photos of campus.
+ * About: one large statement, the facts in a mono column, the prose in a
+ * narrow measure, then three campus photos as captioned figures.
  */
 const AboutSection = () => (
 	<section
 		id="about"
+		aria-labelledby="about-heading"
 		className="mx-auto w-full max-w-6xl scroll-mt-20 px-4 py-16 md:px-8 md:py-24"
 	>
-		<SectionHead
-			title="About CompSoc"
-			command="cat about.md"
-		/>
-		<div className="mt-8 grid gap-10 md:mt-10 lg:grid-cols-12 lg:gap-12">
-			<div className="flex flex-col gap-8 lg:col-span-7">
+		<h2
+			id="about-heading"
+			className="heading-1 max-w-5xl text-foreground-light"
+		>
+			Founded in 1977. Some alumni say it was earlier.
+		</h2>
+
+		<div className="mt-10 grid gap-10 md:mt-14 md:grid-cols-12 md:gap-8">
+			<dl className="border-border border-t md:col-span-4">
+				{facts.map(({ key, value }) => (
+					<div
+						key={key}
+						className="grid grid-cols-[7.5rem_1fr] gap-3 border-border border-b py-3 md:grid-cols-1 md:gap-1"
+					>
+						<dt className="label text-muted-foreground">
+							{key}
+						</dt>
+						<dd className="text-foreground text-sm leading-snug">
+							{value}
+						</dd>
+					</div>
+				))}
+			</dl>
+
+			<div className="flex max-w-prose flex-col md:col-span-7 md:col-start-6">
 				<Block title="Who we are">
 					CompSoc is University of Galway's Computer and
 					Networking Society. We host events for everything
@@ -61,21 +96,31 @@ const AboutSection = () => (
 					Societies Coordination Group) on 27th May, 2022.
 				</Block>
 			</div>
-			<div className="grid grid-cols-2 gap-3 lg:col-span-5">
-				<Photo
-					picture={uog2}
-					alt="University of Galway campus from the air"
-					className="col-span-2 aspect-16/10"
-				/>
-				<Photo
+		</div>
+
+		<div className="mt-14 grid grid-cols-2 gap-x-3 gap-y-8 md:mt-20 md:grid-cols-12 md:gap-x-8">
+			<Figure
+				picture={uog2}
+				alt="University of Galway campus from the air"
+				caption="Fig. 2 — University of Galway campus, from the air."
+				sizes="(min-width: 768px) 60vw, 100vw"
+				className="col-span-2 md:col-span-8"
+				imageClassName="aspect-16/10"
+			/>
+			<div className="col-span-2 grid grid-cols-2 gap-x-3 gap-y-8 md:col-span-4 md:grid-cols-1 md:content-start">
+				<Figure
 					picture={uog3}
 					alt="Cherry blossom on campus at night"
-					className="aspect-square"
+					caption="Fig. 3 — Cherry blossom on campus, at night."
+					sizes="(min-width: 768px) 30vw, 50vw"
+					imageClassName="aspect-square md:aspect-4/3"
 				/>
-				<Photo
+				<Figure
 					picture={uog4}
 					alt="University of Galway grounds"
-					className="aspect-square"
+					caption="Fig. 4 — The university grounds."
+					sizes="(min-width: 768px) 30vw, 50vw"
+					imageClassName="aspect-square md:aspect-4/3"
 				/>
 			</div>
 		</div>
@@ -90,38 +135,49 @@ function Block({
 	children: ReactNode
 }) {
 	return (
-		<div>
+		<div className="border-border border-t py-5 first:pt-3 md:py-6 md:first:pt-3">
 			<h3 className="heading-3 text-foreground-light">
 				{title}
 			</h3>
-			<p className="mt-2 max-w-prose text-muted-foreground leading-relaxed">
+			<p className="mt-2 text-muted-foreground leading-relaxed">
 				{children}
 			</p>
 		</div>
 	)
 }
 
-function Photo({
+function Figure({
 	picture,
 	alt,
+	caption,
+	sizes,
 	className,
+	imageClassName,
 }: {
 	picture: Picture
 	alt: string
+	caption: string
+	sizes: string
 	className?: string
+	imageClassName?: string
 }) {
 	return (
-		<img
-			src={picture.src}
-			srcSet={picture.srcset}
-			sizes="(min-width: 1024px) 40vw, 100vw"
-			width={picture.w}
-			height={picture.h}
-			alt={alt}
-			loading="lazy"
-			decoding="async"
-			className={`h-full w-full rounded-(--radius) border-2 border-border object-cover ${className ?? ""}`}
-		/>
+		<figure className={className}>
+			<img
+				src={picture.src}
+				srcSet={picture.srcset}
+				sizes={sizes}
+				width={picture.w}
+				height={picture.h}
+				alt={alt}
+				loading="lazy"
+				decoding="async"
+				className={`w-full rounded-sm object-cover ${imageClassName ?? ""}`}
+			/>
+			<figcaption className="label mt-2 border-border border-t pt-2 text-muted-foreground">
+				{caption}
+			</figcaption>
+		</figure>
 	)
 }
 

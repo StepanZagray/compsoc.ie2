@@ -18,16 +18,16 @@ export const Route = createFileRoute("/(menu)/contact")({
 })
 
 /**
- * Contact: the header, every channel as a large card, where we are with the
- * map, and the Instagram feed last.
+ * Contact: the header, every channel as a large hairline row, where we are
+ * with the map, and the Instagram feed last.
  */
 function ContactPage() {
 	return (
 		<PageLayout>
 			<PageTitle
 				title="Contact"
-				command="ping compsoc"
-				subtitle="Connect with our community, attend events, and become part of CompSoc."
+				subtitle="Email for anything formal, Discord for everything else. Event news goes out on Instagram, and you can join through YourSpace."
+				meta="Áras na Mac Léinn, University of Galway"
 			/>
 			<ChannelList />
 			<Location />

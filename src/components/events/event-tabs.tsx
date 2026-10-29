@@ -8,9 +8,9 @@ const LABELS: Record<EventsTab, string> = {
 }
 
 /**
- * The Upcoming / Past switch: a two-part segmented control, full width on
- * phones so each half is an easy thumb target. Counts ride along in mono and
- * are left out until they are known.
+ * The Upcoming / Past switch: two plain text tabs on a hairline, the chosen
+ * one underlined. On phones each takes half the width, so both are easy
+ * thumb targets. Counts ride along in mono once they are known.
  */
 export function EventTabs({
 	active,
@@ -26,7 +26,7 @@ export function EventTabs({
 	return (
 		<fieldset
 			className={cn(
-				"m-0 grid min-w-0 grid-cols-2 gap-1 rounded-(--radius) border-2 border-border bg-card p-1",
+				"m-0 grid min-w-0 grid-cols-2 p-0 md:flex md:gap-8",
 				className,
 			)}
 		>
@@ -43,22 +43,15 @@ export function EventTabs({
 						onClick={() => onSelect(tab)}
 						aria-pressed={selected}
 						className={cn(
-							"inline-flex h-11 items-center justify-center gap-2 rounded-md px-4 font-medium text-[0.9375rem] outline-none transition-colors duration-200 focus-visible:ring-2 focus-visible:ring-ring",
+							"-mb-px inline-flex min-h-12 items-baseline justify-center gap-2 border-b-2 pt-3 pb-2.5 font-semibold text-base outline-none transition-colors duration-200 focus-visible:ring-2 focus-visible:ring-ring md:justify-start",
 							selected
-								? "cursor-default bg-accent text-background"
-								: "cursor-pointer text-muted-foreground hover:bg-muted hover:text-foreground-light",
+								? "cursor-default border-accent text-foreground-light"
+								: "cursor-pointer border-transparent text-muted-foreground hover:text-foreground-light",
 						)}
 					>
 						{LABELS[tab]}
 						{count !== undefined && (
-							<span
-								className={cn(
-									"font-mono text-xs tabular-nums",
-									selected
-										? "text-background/75"
-										: "text-muted-foreground",
-								)}
-							>
+							<span className="font-mono font-normal text-muted-foreground text-xs tabular-nums">
 								{count}
 							</span>
 						)}
