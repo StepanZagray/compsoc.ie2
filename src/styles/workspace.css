@@ -1,0 +1,118 @@
+/* workspace: rules owned by this area. Imported at the end of ../styles.css. */
+
+/*
+ * The wallpaper, sharp, over the background, behind every workspace: one per
+ * theme (__root.tsx), only the theme's shown. Light: the Quadrangle by day,
+ * at half strength. Dark: the cherry tree under the street lamp at night,
+ * stronger (the photograph is dark already), held on the lamp and the lit
+ * front of the Quadrangle on a narrow screen. It shows in the gaps between
+ * the windows; their glass blurs the part of it behind them (styles.css,
+ * --glass and --blur). A fixed layer of its own (contained, on its own compositor
+ * layer), so scrolling only moves the pages over it; never
+ * `background-attachment: fixed`.
+ */
+.wallpaper {
+	position: fixed;
+	inset: 0;
+	z-index: -1;
+	overflow: hidden;
+	pointer-events: none;
+	contain: strict;
+	background: var(--background);
+}
+.wallpaper > img {
+	position: absolute;
+	inset: 0;
+	display: none;
+	width: 100%;
+	max-width: none;
+	height: 100%;
+	object-fit: cover;
+	object-position: 50% 50%;
+	opacity: 0.5;
+	will-change: transform;
+}
+:root:not(.dark) .wallpaper > img[data-theme="light"] {
+	display: block;
+}
+.dark .wallpaper > img[data-theme="dark"] {
+	display: block;
+	object-position: 50% 60%;
+	opacity: 0.7;
+}
+@media (width < 48rem) {
+	.dark .wallpaper > img[data-theme="dark"] {
+		object-position: 62% 50%;
+	}
+}
+
+/*
+ * A workspace change (a page change) is a cut, as on a tiling desktop: the
+ * new workspace's windows are in place at once, frame and glass, and only
+ * what is in them comes up, quickly, from faint (never from nothing: no
+ * frame shows an empty window). Nothing moves and nothing pops in
+ * (the engine shows the first window as it is), and there is never a frame
+ * with two pages in it or with the bare wallpaper where a window was. The
+ * bar and the wallpaper are not part of it.
+ *
+ * `.workspace[data-ws]` is the workspace of a page opened from another one,
+ * for as long as this takes (__root.tsx); a page loaded directly is just
+ * there, and under reduced motion workspaces swap at once.
+ *
+ * --ws-duration comes from timing.ts (WS_MS) on <html>; the value here is a
+ * fallback.
+ */
+:root {
+	--ws-duration: 160ms;
+}
+@media (prefers-reduced-motion: no-preference) {
+	.workspace[data-ws] .window > * {
+		animation: ws-in var(--ws-duration) cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+	}
+}
+@keyframes ws-in {
+	from {
+		opacity: 0.3;
+	}
+}
+
+/* Skip link: the first stop for the keyboard, drawn as a small window under
+   the bar's left edge. */
+.skip-link:focus {
+	position: fixed;
+	/* Below the bar (phones: the top of the screen; the bar is at the
+	   bottom), so the logo and the workspaces stay in sight. */
+	top: calc(var(--bar-top, 0px) + var(--gutter, 0.5rem) + 0.5rem);
+	left: calc(var(--gutter, 0.5rem) + 0.5rem);
+	z-index: 1100;
+	padding: 0.5rem 1rem;
+	/* `sr-only` zeroes the window's border and `not-sr-only` doesn't give
+	   it back. */
+	border-width: 2px;
+	border-color: var(--border-accent);
+	background: var(--background);
+	color: var(--foreground);
+	font-size: 0.875rem;
+	outline: none;
+}
+
+/*
+ * Focus follows the pointer and the keyboard: a window lights under the
+ * mouse, or when the keyboard is inside it. A tap or click that leaves focus
+ * on a link inside (:focus-within without :focus-visible) does not keep it
+ * lit after the pointer has moved on, nor on touch screens.
+ */
+@layer components {
+	@media (hover: hover) {
+		.window[data-focus="pointer"]:focus-within:not(:has(:focus-visible)):not(
+				:hover
+			) {
+			border-color: var(--border);
+		}
+	}
+	@media (hover: none) {
+		.window[data-focus="pointer"]:focus-within:not(:has(:focus-visible)) {
+			border-color: var(--border);
+		}
+	}
+}

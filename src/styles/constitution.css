@@ -1,0 +1,807 @@
+/* constitution: rules owned by this area. Imported at the end of ../styles.css. */
+
+/*
+ * The constitution workspace is one window, the whole first column, split
+ * the way a terminal splits into panes (routes/(other)/constitution.tsx):
+ *
+ *   wide (>= 68rem)   [ ~/constitution ❯ less constitution.md │ ~/constitution ❯ grep … ]
+ *                     [ # Constitution                        │ ## Article 1: …          ]
+ *                     [ the text, 80 cells                    │ …  (stays put)          ]
+ *   tablets           the contents pane over the text, a rule between them
+ *   phones            the contents folded into one line over the text
+ *
+ * Everything is the site's one reading size (`--fs-body` on `--lh-body`,
+ * styles.css), inherited from the terminal window: the text, both panes'
+ * prompts and the contents. The document's title is `--fs-title`, its
+ * articles' `##` headings `--fs-head`, clause numbers `--fs-meta`. Space is
+ * counted in rows of `--lh-body`.
+ *
+ * The window is the scroller (the desktop scrolls it to #article-n, and the
+ * wheel and keys read it), so the contents pane is a sticky column inside
+ * it, the height of the window's content box (a size container: 100cqh).
+ * The text pane is 80 cells wide, a terminal's classic width (71 of them
+ * text, past the clause numbers' margin); the contents pane takes the rest
+ * and its pane border runs the window's full height.
+ */
+@layer components {
+	.cl-win {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+		align-content: start;
+	}
+	/* Stacked: the contents, then the text, then the status line. */
+	.cl-win > .cl-rail {
+		grid-row: 1;
+	}
+	.cl-win > .cl-doc {
+		grid-row: 2;
+		min-width: 0;
+	}
+
+	@media (width >= 68rem) {
+		.cl-win {
+			grid-template-columns: minmax(0, 80ch) minmax(20rem, 1fr);
+			column-gap: 1.5rem;
+		}
+		.cl-win > .cl-doc {
+			grid-column: 1;
+			grid-row: 1;
+		}
+		.cl-win > .cl-rail {
+			grid-column: 2;
+			grid-row: 1;
+			align-self: start;
+			padding-left: 1.5rem;
+			border-left: 2px solid var(--border);
+		}
+	}
+	.cl-win > .statusline {
+		grid-column: 1 / -1;
+	}
+	/* The sidebar's title, and the fold's on a phone. */
+	.cl-pane-title {
+		color: var(--foreground);
+		font-weight: 700;
+	}
+}
+
+/* The desktop: the contents pane stays put beside the text, exactly the
+   window's content box tall (sticky offsets count from inside the window's
+   padding). */
+@media screen and (scripting: enabled) {
+	.cl-win {
+		container: cl-win window / size;
+	}
+	@media (width >= 68rem) {
+		.cl-win > .cl-rail {
+			position: sticky;
+			top: 0;
+			display: flex;
+			flex-direction: column;
+			/* To the status line: it covers what it is taller than the
+			   window's padding. */
+			height: calc(100cqh - var(--status-h) + var(--pad));
+		}
+		.cl-pane {
+			flex: 1 1 0;
+			min-height: 0;
+			/* A wheel over the contents reads on in the text once (or as
+			   long as) the list has nowhere to scroll. */
+			overflow-y: auto;
+			scrollbar-width: thin;
+			scrollbar-color: var(--border) transparent;
+		}
+	}
+}
+
+@layer components {
+	/* --- the contents pane ------------------------------------------------- */
+
+	.cl-pane {
+		display: flex;
+		flex-direction: column;
+	}
+	/* Tablets: the contents pane over the text, a pane border across the
+	   middle of the empty row under it. */
+	@media (width < 68rem) {
+		.cl-rail {
+			margin-bottom: calc(var(--lh-body) / 2);
+			padding-bottom: calc(var(--lh-body) / 2);
+			border-bottom: 2px solid var(--border);
+		}
+	}
+
+	/* Phones: folded into its command line; the list unfolds under it. The
+	   line is a 44px target, as tall as it is and no taller, pulled up into
+	   the window's padding so its text sits where a prompt's would. */
+	.cl-fold {
+		display: none;
+	}
+	@media (width < 48rem) {
+		.cl-pane {
+			display: none;
+		}
+		.cl-fold {
+			display: block;
+		}
+		.cl-rail {
+			margin-top: calc((var(--lh-body) - 2.75rem) / 2);
+		}
+	}
+	.toc-summary {
+		display: flex;
+		align-items: center;
+		gap: 2ch;
+		min-height: 2.75rem;
+		cursor: pointer;
+		list-style: none;
+		white-space: nowrap;
+		border-radius: 2px;
+		outline: none;
+	}
+	.toc-summary::-webkit-details-marker {
+		display: none;
+	}
+	.toc-summary:focus-visible {
+		outline: 2px solid var(--border-accent);
+		outline-offset: 2px;
+	}
+	.cl-fold-cmd {
+		min-width: 0;
+		overflow: hidden;
+		text-overflow: ellipsis;
+	}
+	.cl-fold-sign {
+		margin-left: auto;
+		color: var(--key);
+	}
+	.cl-fold[open] .cl-fold-plus,
+	.cl-fold:not([open]) .cl-fold-minus {
+		display: none;
+	}
+
+	/*
+	 * grep's lines: `##`, `Article n:` and the title, on a 2ch | 11ch | rest
+	 * grid so the titles line up (the space after a one-digit number's colon
+	 * is the alignment, the way `column -t` would set it), a row each,
+	 * straight under grep. The article being read is marked like focus:
+	 * colour and weight (JetBrains Mono keeps its advance width at every
+	 * weight, so nothing moves), over 300ms.
+	 */
+	.toc {
+		display: grid;
+		list-style: none;
+	}
+	.toc a {
+		display: grid;
+		grid-template-columns: 2ch minmax(0, 1fr);
+		column-gap: 2ch;
+		align-items: baseline;
+		line-height: var(--lh-body);
+		color: var(--muted-foreground);
+		border-radius: 2px;
+		outline: none;
+		transition:
+			color 300ms cubic-bezier(0.25, 0.1, 0.25, 1),
+			font-weight 300ms cubic-bezier(0.25, 0.1, 0.25, 1);
+	}
+	/* Fingers (and the phones' unfolded list): every entry is a 44px target
+	   (a target, not leading: the text keeps its row). */
+	.toc[data-toc="narrow"] a {
+		align-items: center;
+		min-height: 2.75rem;
+	}
+	@media (pointer: coarse) {
+		.toc a {
+			align-content: center;
+			min-height: 2.75rem;
+		}
+	}
+	.toc-n {
+		text-align: right;
+		white-space: nowrap;
+		font-variant-numeric: tabular-nums;
+		transition: color 300ms cubic-bezier(0.25, 0.1, 0.25, 1);
+	}
+	.toc-title {
+		text-wrap: pretty;
+	}
+	.toc a:hover,
+	.toc a:focus-visible {
+		color: var(--foreground);
+	}
+	.toc a:focus-visible {
+		outline: 2px solid var(--border-accent);
+		outline-offset: 2px;
+	}
+	.toc a[aria-current] {
+		color: var(--foreground);
+		font-weight: 700;
+	}
+	.toc a[aria-current] .toc-n {
+		color: var(--accent);
+	}
+
+	/* --- the text pane: what less shows ------------------------------------- */
+
+	/* The document's title, its first line, straight under less's command:
+	   the page's h1, two rows tall, a cell per character. */
+	.cl-title {
+		color: var(--foreground);
+		font-weight: 700;
+		font-size: var(--fs-title);
+		line-height: calc(2 * var(--lh-body));
+	}
+	/* Headings that take focus from the contents are read from, not
+	   operated: no ring. */
+	.cl-doc :is(h1, h2):focus {
+		outline: none;
+	}
+}
+
+/*
+ * The constitution, set as a long read: body text brighter than the site's
+ * usual muted grey, and clause numbers hung in a 9ch margin, as lookup text
+ * (they are not links), so the text of every clause starts on the same
+ * column (71 cells of text in the 80-cell pane). Phones have no room for
+ * the margin: there the numbers run in and the rest of the clause hangs 2ch
+ * in, so each clause still starts at the edge.
+ *
+ * Rows: an article's `##` heading touches its first clause, and clauses
+ * and their lists touch (the numbers in the margin mark where each starts);
+ * a sub-heading is one empty row down; articles are two rows apart, a rule
+ * across them.
+ */
+/* Registered so the margin and the cell are resolved once, on .cl-text, at
+   the text's size, and inherited as lengths: the smaller clause numbers
+   would otherwise measure their own. */
+@property --hang {
+	syntax: "<length>";
+	inherits: true;
+	initial-value: 0px;
+}
+@property --cell {
+	syntax: "<length>";
+	inherits: true;
+	initial-value: 0px;
+}
+
+@layer components {
+	.cl-text {
+		--hang: 0ch;
+		--cell: 1ch;
+		margin-top: var(--lh-body);
+		color: color-mix(in oklab, var(--foreground) 85%, transparent);
+	}
+	@media (width >= 48rem) {
+		.cl-text {
+			--hang: 9ch;
+		}
+	}
+
+	.cl-text p,
+	.cl-text li {
+		text-wrap: pretty;
+	}
+
+	.cl-text > section + section {
+		margin-top: var(--lh-body);
+		padding-top: var(--lh-body);
+		border-top: 2px solid var(--border);
+	}
+
+	.cl-text h2 {
+		color: var(--foreground);
+		font-weight: 700;
+		font-size: var(--fs-head);
+		line-height: var(--lh-body);
+		text-wrap: balance;
+	}
+	.cl-hash {
+		color: var(--key);
+	}
+
+	.cl-text h3,
+	.cl-text h4,
+	.cl-text p {
+		padding-left: var(--hang);
+	}
+	/* A sub-heading: the name of a part, bold at the text's size, one empty
+	   row down; what it heads is straight under it. */
+	.cl-text :is(h3, h4) {
+		margin-top: var(--lh-body);
+		color: var(--foreground);
+		font-weight: 700;
+		text-wrap: balance;
+	}
+	/* Phones: the number runs in and the rest of the clause hangs 2ch in;
+	   a clause's (i), (ii) ... list hangs its markers on that 2ch column,
+	   as it hangs them on the text's column from md. */
+	@media screen and (width < 48rem) {
+		.cl-text p:has(> .cl-n:first-child) {
+			padding-left: 2ch;
+			text-indent: -2ch;
+		}
+		.cl-text .cl-list {
+			padding-left: 8ch;
+		}
+		.cl-text .cl-bullets {
+			padding-left: 4ch;
+		}
+	}
+
+	/* A clause number: lookup text, the same size in headings as in the
+	   text, so the margin reads as one column of numbers. */
+	.cl-n {
+		color: var(--muted-foreground);
+		font-size: var(--fs-meta);
+		font-weight: 500;
+		font-variant-numeric: tabular-nums;
+	}
+	@media (width >= 48rem) {
+		/* The number's box and the text's space after it (a cell) make the
+		   9ch margin. */
+		.cl-text :is(p, h3, h4) > .cl-n {
+			display: inline-block;
+			width: calc(var(--hang) - var(--cell));
+			margin-left: calc(-1 * var(--hang));
+		}
+	}
+
+	/* (i), (ii) ... lists: straight under the line that leads into them,
+	   as clauses touch, indented one step into the text, markers hung. */
+	.cl-list {
+		padding-left: calc(var(--hang) + 6 * var(--cell));
+	}
+	.cl-list > li > .cl-n {
+		display: inline-block;
+		width: calc(5 * var(--cell));
+		margin-left: calc(-6 * var(--cell));
+	}
+	.cl-bullets {
+		padding-left: calc(var(--hang) + 2 * var(--cell));
+		list-style: "- " outside;
+	}
+	.cl-bullets > li::marker {
+		color: var(--key);
+	}
+
+	/* Where less stops, one empty row under the text: (END) in reverse
+	   video, as less draws it. */
+	.cl-end {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 0 2ch;
+		margin-top: var(--lh-body);
+	}
+	.cl-end-mark {
+		padding-inline: 0.5ch;
+		background: var(--foreground);
+		color: var(--background);
+	}
+	.cl-back {
+		display: inline-flex;
+		align-items: center;
+		margin-left: auto;
+	}
+	@media (pointer: coarse), (width < 48rem) {
+		.cl-back {
+			min-height: 2.75rem;
+			margin-block: calc((var(--lh-body) - 2.75rem) / 2);
+		}
+	}
+	/* Side by side the contents are always in view: nothing to go back to. */
+	@media (width >= 68rem) {
+		.cl-back {
+			display: none;
+		}
+	}
+
+	.cl-win ::selection {
+		background: color-mix(in oklab, var(--accent) 40%, transparent);
+		color: var(--foreground-light);
+	}
+}
+
+/*
+ * No JS: the window is a page in the document's flow (styles/desktop.css),
+ * so an anchor lands under the bar, not behind it, and the contents pane
+ * stays put against the screen instead.
+ */
+@media screen and (scripting: none) {
+	.cl-win [id] {
+		scroll-margin-top: calc(var(--bar-top, 0px) + var(--gutter, 1rem));
+	}
+}
+@media screen and (scripting: none) and (width >= 68rem) {
+	.cl-win > .cl-rail {
+		position: sticky;
+		top: calc(var(--bar-top, 0px) + var(--gutter, 1rem));
+		display: flex;
+		flex-direction: column;
+		max-height: calc(
+			100dvh -
+			var(--bar-top, 0px) -
+			var(--bar-bottom, 0px) -
+			2 *
+			var(--gutter, 1rem)
+		);
+	}
+	.cl-pane {
+		flex: 1 1 auto;
+		min-height: 0;
+		overflow-y: auto;
+		scrollbar-width: thin;
+		scrollbar-color: var(--border) transparent;
+	}
+}
+
+/*
+ * Printed, it's a document: black on white, no bar, contents, prompt or
+ * wallpaper, the text in the page's flow, articles kept whole where they fit.
+ */
+@media print {
+	html:has(.cl-win) {
+		color-scheme: light;
+		background: #fff;
+		scrollbar-gutter: auto;
+	}
+	html:has(.cl-win) body {
+		background: #fff;
+		color: #000;
+	}
+	html:has(.cl-win) :is(.wallpaper, .skip-link),
+	.cl-win > :is(.cl-rail, .statusline),
+	.cl-end {
+		display: none;
+	}
+	html:has(.cl-win) .workspace {
+		animation: none;
+	}
+	.cl-win {
+		display: block;
+		border: 0;
+		border-radius: 0;
+		background: none;
+		box-shadow: none;
+		-webkit-backdrop-filter: none;
+		backdrop-filter: none;
+		padding: 0;
+		opacity: 1;
+		break-inside: auto;
+	}
+	.cl-title {
+		color: #000;
+		font-size: 18pt;
+		line-height: 1.3;
+	}
+	.cl-text {
+		--hang: 9ch;
+		max-width: none;
+		margin-top: 12pt;
+		font-size: 10pt;
+		line-height: 1.6;
+		color: #000;
+	}
+	.cl-text h2 {
+		font-size: 12pt;
+		line-height: 1.6;
+	}
+	.cl-text :is(h2, h3, h4) {
+		color: #000;
+		break-after: avoid;
+	}
+	.cl-text :is(p, li) {
+		orphans: 3;
+		widows: 3;
+	}
+	.cl-n {
+		font-size: 9pt;
+	}
+	.cl-hash,
+	.cl-n,
+	.cl-bullets > li::marker {
+		color: #555;
+	}
+	.cl-text :is(p, h3, h4) > .cl-n {
+		display: inline-block;
+		width: calc(var(--hang) - var(--cell));
+		margin-left: calc(-1 * var(--hang));
+	}
+	.cl-text > section + section {
+		border-top-color: #bbb;
+	}
+}
+
+/*
+ * The 404 (components/NotFound.tsx): one terminal, the whole screen, at the
+ * site's one reading size (`--fs-body` on `--lh-body`, inherited from the
+ * terminal window), like every other window. Each command's output is on
+ * the rows right under it, and the next prompt one empty row under that
+ * (.nf-gap); what the session leaves over stays under the live prompt, like
+ * scrollback not yet filled. tree's rows are a row of text each (44px under
+ * a finger).
+ */
+@layer components {
+	.nf {
+		--nf-row: var(--lh-body);
+	}
+	/* Fingers: every name in tree a 44px row. */
+	@media (width < 48rem), (pointer: coarse) {
+		.nf {
+			--nf-row: max(2.75rem, var(--lh-body));
+		}
+	}
+	.nf-error {
+		color: var(--foreground);
+		font-weight: 700;
+		overflow-wrap: anywhere;
+	}
+	.nf-gap {
+		height: var(--lh-body);
+	}
+	/* tree's lines, a line each; directories coloured the way ls and tree
+	   colour them (bold, blue), files in the text's colour, the branches
+	   faint. Every name is a way in.
+
+	   As many columns as the window holds, filled the way `ls -C` fills a
+	   wide terminal: down one and on into the next, each directory whole
+	   (it spans its --n rows). The page works out, for each width below,
+	   the fewest rows the directories fit in (--nf-r<width in cells>,
+	   NotFound.tsx treeLayout); the columns share what width is left. */
+	.nf-ls {
+		--nf-r: var(--nf-r1);
+		display: grid;
+		grid-auto-flow: column;
+		grid-template-rows: repeat(var(--nf-r, 1), var(--nf-row));
+		/* At most 40 cells a column: two columns in a wide window stay a
+		   listing, not two islands at its edges. */
+		grid-auto-columns: minmax(max-content, 40ch);
+		column-gap: 3ch;
+		list-style: none;
+	}
+	.nf-ls > li {
+		grid-row: span var(--n, 1);
+	}
+	.nf-files {
+		list-style: none;
+	}
+	.nf-row {
+		display: flex;
+		align-items: center;
+		height: var(--nf-row);
+		white-space: pre;
+	}
+	/* tree's branches, drawn as a terminal draws box-drawing characters:
+	   to the edges of their cells, so they join from row to row at any
+	   leading. "├── " is 4 cells: the stem down the middle of the first,
+	   the arm along the middle to the end of the third. */
+	.nf-branch {
+		position: relative;
+		flex: none;
+		align-self: stretch;
+		width: 4ch;
+	}
+	.nf-branch::before,
+	.nf-branch::after {
+		content: "";
+		position: absolute;
+		left: calc(0.5ch - 1px);
+		background: var(--muted-foreground);
+	}
+	.nf-branch::before {
+		top: 0;
+		bottom: 0;
+		width: 2px;
+	}
+	.nf-branch[data-last]::before {
+		bottom: 50%;
+	}
+	.nf-branch::after {
+		top: calc(50% - 1px);
+		width: 3ch;
+		height: 2px;
+	}
+	.nf-dir,
+	.nf-file {
+		display: inline-flex;
+		align-items: center;
+		min-height: var(--nf-row);
+		text-decoration: underline;
+		text-decoration-thickness: max(1px, 0.06em);
+		text-underline-offset: 0.2em;
+		border-radius: 2px;
+		outline: none;
+		transition:
+			color 300ms cubic-bezier(0.25, 0.1, 0.25, 1),
+			text-decoration-color 300ms cubic-bezier(0.25, 0.1, 0.25, 1);
+	}
+	.nf-dir {
+		color: var(--accent);
+		font-weight: 700;
+		text-decoration-color: color-mix(in oklab, var(--accent) 35%, transparent);
+	}
+	.nf-file {
+		color: var(--foreground);
+		text-decoration-color: var(--border);
+	}
+	.nf-dir:hover,
+	.nf-dir:focus-visible {
+		color: var(--foreground);
+		text-decoration-color: var(--foreground);
+	}
+	.nf-file:hover,
+	.nf-file:focus-visible {
+		color: var(--accent);
+		text-decoration-color: var(--accent);
+	}
+	.nf-dir:focus-visible,
+	.nf-file:focus-visible {
+		outline: 2px solid var(--border-accent);
+		outline-offset: 2px;
+	}
+
+	/* What the live prompt has run: the command, then what it printed. */
+	.nf-out {
+		color: var(--foreground);
+		white-space: pre-wrap;
+		overflow-wrap: anywhere;
+	}
+	.nf-cols {
+		display: flex;
+		flex-wrap: wrap;
+		column-gap: 2ch;
+	}
+
+	/* The live prompt: what is typed, a block cursor in reverse video, and
+	   the completion after it in grey. The field itself is the line, unseen
+	   over it (its own caret and text would be a second cursor). */
+	.nf-line {
+		display: flex;
+		align-items: center;
+		gap: 1ch;
+		min-height: var(--lh-body);
+	}
+	@media (width < 48rem), (pointer: coarse) {
+		.nf-line {
+			min-height: max(2.75rem, var(--lh-body));
+		}
+	}
+	.nf-field {
+		position: relative;
+		flex: 1 1 auto;
+		min-width: 0;
+		align-self: stretch;
+		display: flex;
+		align-items: center;
+		cursor: text;
+	}
+	.nf-mirror {
+		color: var(--foreground);
+		white-space: pre-wrap;
+		overflow-wrap: anywhere;
+	}
+	.nf-ghost {
+		color: var(--muted-foreground);
+	}
+	.nf-cursor-off {
+		box-shadow: inset 0 0 0 2px var(--foreground);
+	}
+	/* Solid, the cell in reverse video. Blinking, the block goes and comes
+	   back and the character under it stays, in its own colour (--nf-cell)
+	   while the block is off, as a terminal blinks a block cursor. Without
+	   motion it stays solid. */
+	.nf-cursor {
+		--nf-cell: var(--foreground);
+	}
+	.nf-cursor.nf-ghost {
+		--nf-cell: var(--muted-foreground);
+	}
+	.nf-cursor-on {
+		background: var(--foreground);
+		color: var(--background);
+	}
+	@media (prefers-reduced-motion: no-preference) {
+		.nf-blink {
+			animation: nf-blink 1.1s steps(1, end) infinite;
+		}
+	}
+	.nf-input {
+		position: absolute;
+		inset: 0;
+		width: 100%;
+		height: 100%;
+		opacity: 0;
+		/* The text's size, 16px at least, or a phone zooms in on it. */
+		font-size: var(--fs-body);
+		cursor: text;
+	}
+	/* Without JS there is nothing to run what is typed. */
+	@media (scripting: none) {
+		.nf-input {
+			display: none;
+		}
+	}
+}
+
+@keyframes nf-blink {
+	50% {
+		background: transparent;
+		color: var(--nf-cell);
+	}
+}
+
+/* tree's columns: as many as the window's width in cells allows. Under
+   36 cells (a 360px phone) its branches are a cell shorter ("├─ ") and its
+   columns a cell apart, so it still takes two (NotFound.tsx, TREE_NARROW). */
+@container window (32ch <= width < 36ch) {
+	.nf-ls {
+		--nf-r: var(--nf-r32);
+		column-gap: 1ch;
+	}
+	.nf-branch {
+		width: 3ch;
+	}
+	.nf-branch::after {
+		width: 2ch;
+	}
+}
+@container window (width >= 36ch) {
+	.nf-ls {
+		--nf-r: var(--nf-r36);
+	}
+}
+@container window (width >= 44ch) {
+	.nf-ls {
+		--nf-r: var(--nf-r44);
+	}
+}
+@container window (width >= 52ch) {
+	.nf-ls {
+		--nf-r: var(--nf-r52);
+	}
+}
+@container window (width >= 60ch) {
+	.nf-ls {
+		--nf-r: var(--nf-r60);
+	}
+}
+@container window (width >= 68ch) {
+	.nf-ls {
+		--nf-r: var(--nf-r68);
+	}
+}
+@container window (width >= 76ch) {
+	.nf-ls {
+		--nf-r: var(--nf-r76);
+	}
+}
+@container window (width >= 84ch) {
+	.nf-ls {
+		--nf-r: var(--nf-r84);
+	}
+}
+
+/* The desktop: `clear` leaves the screen to the live prompt alone (the
+   error stays the page's heading, for a screen reader). */
+@media screen and (scripting: enabled) {
+	.nf[data-cleared] > :not(.nf-next, .nf-error) {
+		display: none;
+	}
+	.nf[data-cleared] > .nf-error {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+		clip-path: inset(50%);
+		white-space: nowrap;
+	}
+}
+
+/* A command too long for one line of a phone wraps where it must. */
+.nf[data-long] .cmd {
+	display: inline;
+	white-space: normal;
+	overflow-wrap: anywhere;
+}

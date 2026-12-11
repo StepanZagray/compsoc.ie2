@@ -1,0 +1,87 @@
+/* tmux: one window split into panes, and the status line a program draws
+   on a window's bottom edge. Imported at the end of ../styles.css. */
+
+/*
+ * A status line (`StatusLine`, components/ui/window.tsx): one row on the
+ * window's bottom edge, across its whole width, over the window's padding,
+ * there however far the window is scrolled. tmux draws one under its panes
+ * (home), the reader under its document (constitution).
+ */
+:root {
+	--status-h: calc(var(--lh-body) + 0.25rem);
+}
+.statusline {
+	position: sticky;
+	/* Sticky offsets count from inside the window's padding. */
+	bottom: calc(-1 * var(--pad));
+	z-index: 1;
+	display: flex;
+	/* Opaque in a window that isn't the active one too (its other children
+	   fade): text scrolls under it. */
+	opacity: 1;
+	align-items: center;
+	justify-content: space-between;
+	gap: 2ch;
+	flex: none;
+	height: var(--status-h);
+	margin: var(--lh-body) calc(-1 * var(--pad)) calc(-1 * var(--pad));
+	padding-inline: var(--pad);
+	overflow: hidden;
+	background: color-mix(in oklch, var(--accent) 16%, var(--background));
+	color: var(--foreground);
+	font-size: var(--fs-meta);
+	line-height: var(--status-h);
+	white-space: nowrap;
+}
+.statusline b {
+	color: var(--accent);
+	font-weight: 700;
+}
+.statusline-right {
+	overflow: hidden;
+	color: var(--muted-foreground);
+	text-overflow: ellipsis;
+	font-variant-numeric: tabular-nums;
+}
+@media print {
+	.statusline {
+		display: none;
+	}
+}
+
+/*
+ * A tmux window (`className="tmux"` with `<Pane>`s in `.tmux-panes`): the
+ * panes side by side, a pane border between them from the window's top to
+ * the status line, each with its own prompt and padding. The window is
+ * still the one scroller. Narrow, the panes stack, as a vertical split.
+ */
+.strip-window.tmux {
+	display: flex;
+	flex-direction: column;
+}
+.tmux-panes {
+	display: grid;
+	flex: 1 0 auto;
+	grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+	margin: calc(-1 * var(--pad)) calc(-1 * var(--pad)) 0;
+}
+.tmux-pane {
+	min-width: 0;
+	padding: var(--pad);
+}
+.tmux-pane + .tmux-pane {
+	border-left: 2px solid var(--border);
+}
+.tmux > .statusline {
+	margin-top: 0;
+}
+@media (width < 60rem) {
+	.tmux-panes {
+		grid-template-columns: minmax(0, 1fr);
+		align-content: start;
+	}
+	.tmux-pane + .tmux-pane {
+		border-top: 2px solid var(--border);
+		border-left: 0;
+	}
+}

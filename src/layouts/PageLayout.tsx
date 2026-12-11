@@ -1,7 +1,13 @@
 import type { ReactNode } from "react"
+import { useWorkspace } from "#/components/desktop/desktop"
 import { cn } from "#/lib/utils"
 
-/** Wrapper for page content: clears nav (h-16), consistent background and spacing. */
+/**
+ * A page that is not a strip of windows yet: its windows stacked down the
+ * workspace with the desktop's gap and gutter, scrolling vertically inside
+ * the workspace (`main`), under the bar. Inside a `<Workspace>` it adds
+ * nothing: the strip lays the windows out.
+ */
 export function PageLayout({
 	children,
 	className,
@@ -9,10 +15,12 @@ export function PageLayout({
 	children: ReactNode
 	className?: string
 }) {
+	const workspace = useWorkspace()
+	if (workspace) return <>{children}</>
 	return (
 		<div
 			className={cn(
-				"flex w-full max-w-6xl flex-col gap-4 bg-background px-4 pt-8 pb-4 text-foreground",
+				"flex w-full flex-col gap-(--gap) p-(--gutter) text-foreground",
 				className,
 			)}
 		>

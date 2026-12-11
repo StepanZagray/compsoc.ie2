@@ -1,0 +1,104 @@
+/* home: rules owned by this area. Imported at the end of ../styles.css. */
+
+/*
+ * A home window after the fastfetch (`home-window` on the Window) and its
+ * output (`Output` in Home/tiles.tsx). The text is the site's one reading
+ * size (`--fs-body` on `--lh-body`, styles.css), inherited from the
+ * terminal window, the same on every page and at every window size.
+ *
+ * Space is counted in rows of `--lh-body`, as a terminal counts lines: the
+ * lines of one block touch, blocks are one empty row apart, and the prompt
+ * comes back one empty row under the last of them. Nothing spreads the
+ * output down its window; what is left over stays empty under the returning
+ * prompt, like scrollback not yet filled.
+ *
+ * Without JS and in print the windows are in the page's flow, sized by
+ * their content, so the window is only a width container there. The output
+ * is a width container of its own for what is laid out by it (the event
+ * rows, the activity grid).
+ */
+@media (scripting: none), print {
+	.home-window {
+		container: window / inline-size;
+	}
+}
+.home-out {
+	container-type: inline-size;
+	min-width: 0;
+}
+/* A window as tall as its text, in a column it shares (account.md over
+   award.md): a width container only, since a size container's height
+   cannot come from what it holds. It still shrinks, and scrolls, where the
+   column is too short for both. */
+@media screen and (scripting: enabled) {
+	.home-fit {
+		container-type: inline-size;
+	}
+}
+.home-text {
+	/* No paragraph ends on a word alone: a third is narrow enough that one
+	   would cost a line. */
+	text-wrap: pretty;
+}
+.home-text > * + * {
+	margin-top: var(--lh-body);
+}
+/* A `##` heading touches what it heads; a second command's output starts
+   on the line under it, as a shell prints it. */
+.home-text > :is(.home-h2, .home-ran) + * {
+	margin-top: 0;
+}
+/* A `##` heading (`Heading`): the site's heading step, bold, on one row. */
+.home-h2 {
+	font-size: var(--fs-head);
+	font-weight: 700;
+	line-height: var(--lh-body);
+}
+/* A prompt printed in the output (`Ran`, `PromptBack`): the size and line
+   of the text around it, as in a terminal, where everything is one size.
+   (The fastfetch's returning prompt is one too: styles/hero.css sizes it.) */
+.home-prompt {
+	font-size: inherit;
+	line-height: inherit;
+}
+/* What is looked up: places, dates, captions, counts. */
+.home-meta {
+	color: var(--muted-foreground);
+	font-size: var(--fs-meta);
+	line-height: var(--lh-meta);
+}
+/* A link on a line of its own: a 44px target under a finger, which takes
+   no more than its row of the layout (the target reaches into the empty
+   rows around it). */
+@media (pointer: coarse) {
+	.home-link {
+		padding-block: calc((2.75rem - var(--lh-body)) / 2);
+		margin-block: calc((var(--lh-body) - 2.75rem) / 2);
+	}
+}
+
+/* about.md's photos of the campus: three across, one size, cropped to it;
+   one under another where the window is narrow (its output is a
+   container). */
+.about-photos {
+	display: grid;
+	grid-template-columns: repeat(3, minmax(0, 1fr));
+	gap: 0.5rem;
+	margin-inline: 0;
+	padding: 0;
+	list-style: none;
+}
+.about-photos img {
+	display: block;
+	width: 100%;
+	height: auto;
+	aspect-ratio: 3 / 2;
+	object-fit: cover;
+	border-radius: var(--radius-sm);
+	background: var(--fill);
+}
+@container (width < 30rem) {
+	.about-photos {
+		grid-template-columns: minmax(0, 1fr);
+	}
+}

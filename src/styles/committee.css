@@ -1,0 +1,434 @@
+/* committee: rules owned by this area. Imported at the end of ../styles.css. */
+
+/*
+ * The committee window (routes/(menu)/committee.tsx): one maximised terminal
+ * that has run `cat committee.md` and `ls <year>/`. Its text is the site's one
+ * reading size (`--fs-body` on `--lh-body`, styles.css), inherited from the
+ * terminal window, the same at every window size; the page's title is
+ * `--fs-title`, the groups' `##` headings `--fs-head`, roles `--fs-meta`.
+ *
+ * Top down, in rows of `--lh-body`, as a terminal counts lines:
+ *
+ *   ~/committee ❯ cat committee.md
+ *   ~/committee                       the title, two rows, over its text
+ *   The students who run CompSoc …    at most 72 cells
+ *                                     one empty row
+ *   [2025-26/] 2024-25/ 2023-24/ …    the years, which pick the roster
+ *                                     one empty row
+ *   ~/committee ❯ ls 2025-26/
+ *   ## officers                       the roster, the window's whole width,
+ *   ▣ name  ▣ name  ▣ name  ▣ name    as many columns as it holds
+ *                                     one empty row between groups
+ *   ~/committee ❯ ▮                   one empty row under the output
+ *
+ * Nothing spreads the printout down the window: what is left over stays
+ * empty under the returning prompt, like scrollback not yet filled.
+ */
+.committee-out {
+	min-width: 0;
+}
+/* The page's title, on the terminal's grid: a cell per character, two rows
+   tall, straight under the command that printed it. */
+.committee-title {
+	font-size: var(--fs-title);
+	font-weight: 700;
+	line-height: calc(2 * var(--lh-body));
+	white-space: nowrap;
+}
+/* The paragraph, under the title it belongs to, at a reading
+   measure. */
+.committee-lead {
+	max-width: 72ch;
+	text-wrap: pretty;
+}
+
+/*
+ * The years: a row of directory names over the roster they pick (wrapped
+ * where a window is narrow; on a phone, one row that scrolls). Each is a
+ * radio drawn as a name to press, underlined in the accent; the one picked
+ * is filled like the bar's current workspace. Each name keeps 1ch a side,
+ * and the row is pulled out by as much, so the first name's text starts on
+ * the window's text edge.
+ */
+.committee-years {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0 1ch;
+	min-width: 0;
+	margin: var(--lh-body) -1ch 0;
+	padding: 0;
+	border: 0;
+}
+.committee-year {
+	display: inline-flex;
+	align-items: center;
+	min-height: var(--lh-body);
+	padding-inline: 1ch;
+	border-radius: var(--radius-sm);
+	color: var(--accent);
+	line-height: var(--lh-body);
+	cursor: pointer;
+	user-select: none;
+	-webkit-tap-highlight-color: transparent;
+	transition:
+		color 300ms cubic-bezier(0.25, 0.1, 0.25, 1),
+		background-color 300ms cubic-bezier(0.25, 0.1, 0.25, 1);
+}
+/* A year's target reaches half of the way to the next (1ch apart) and
+   into the rows around it. */
+.committee-year {
+	position: relative;
+}
+.committee-year::after {
+	content: "";
+	position: absolute;
+	inset: -0.375rem -0.5ch;
+}
+.committee-year-name {
+	text-decoration: underline;
+	text-decoration-thickness: 1px;
+	text-underline-offset: 0.2em;
+}
+@media (hover: hover) {
+	.committee-year:not([data-selected]):hover {
+		color: var(--foreground);
+	}
+}
+.committee-year[data-selected] {
+	background: var(--accent);
+	color: var(--background);
+	font-weight: 700;
+	cursor: default;
+}
+.committee-year[data-selected] .committee-year-name {
+	text-decoration: none;
+}
+.committee-year:has(input:focus-visible) {
+	outline: 2px solid var(--border-accent);
+	outline-offset: 2px;
+}
+/* Fingers: every year a full touch target. */
+@media (width < 48rem), (pointer: coarse) {
+	.committee-year {
+		min-height: 2.75rem;
+	}
+}
+/* Phones: the years in one row that scrolls sideways under the thumb, out
+   to the window's edges (the first year's text on the text's edge, or as
+   near as leaves its focus ring room), rather than wrapped onto a second
+   row. A scroller clips what is outside it: the row keeps the ring's
+   2px + 2px clear on every side, and gives the block padding back in its
+   margins so nothing around it moves. */
+@media (width < 48rem) {
+	.committee-years {
+		flex-wrap: nowrap;
+		margin-block: calc(var(--lh-body) - 0.25rem) -0.25rem;
+		margin-inline: calc(-1 * var(--pad, 0.75rem));
+		padding-block: 0.25rem;
+		padding-inline: max(0.25rem, calc(var(--pad, 0.75rem) - 1ch));
+		overflow-x: auto;
+		overscroll-behavior-x: contain;
+		scrollbar-width: none;
+	}
+	.committee-years::-webkit-scrollbar {
+		display: none;
+	}
+	/* The row fades out on a side that has more years, as the events
+	   page's year rail does (before the script has measured it, the
+	   older years are known to be past the right edge). */
+	.committee-years:not([data-measured]),
+	.committee-years[data-more-end] {
+		mask-image: linear-gradient(to right, black calc(100% - 3rem), transparent);
+	}
+	.committee-years[data-more-start] {
+		mask-image: linear-gradient(to left, black calc(100% - 3rem), transparent);
+	}
+	.committee-years[data-more-start][data-more-end] {
+		mask-image: linear-gradient(
+			to right,
+			transparent,
+			black 3rem,
+			black calc(100% - 3rem),
+			transparent
+		);
+	}
+	/* Its radio (sr-only, so absolute) stays inside the row it scrolls in. */
+	.committee-year {
+		position: relative;
+		flex: none;
+	}
+}
+
+/*
+ * The roster: `ls <year>/` one empty row under the years, then a `##`
+ * heading per group straight under it, and the group's people in rows of
+ * mark, name and role, as many to a line as the window holds (one on a
+ * phone, four in a maximised window on a laptop). Every group uses the same
+ * columns, so names line up from group to group, and a role that wraps
+ * hangs under the name, not the picture. Each person is three rows tall
+ * (the picture's height), half a rem apart; groups are one empty row apart.
+ * A long roster scrolls in its window.
+ */
+.committee-roster {
+	min-width: 0;
+	margin-top: var(--lh-body);
+}
+.committee-group + .committee-group {
+	margin-top: var(--lh-body);
+}
+/* A group's `##` heading: the site's heading step, bold, on one row,
+   touching the people it heads. */
+.committee-h2 {
+	margin-bottom: calc(var(--lh-body) / 4);
+	color: var(--foreground);
+	font-size: var(--fs-head);
+	font-weight: 700;
+	line-height: var(--lh-body);
+}
+.committee-rows {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(min(100%, 30ch), 1fr));
+	gap: 0.5rem 2ch;
+	list-style: none;
+}
+/* The picture: three rows square, large enough to know a face by (78px on
+   the default scale, 90px on a large screen's). A member with no photo has
+   their mark in the same square, at two thirds of it (13 cells of 4px, or
+   of 5px on a large screen: whole pixels, so it stays as crisp as its
+   grid) on a quiet ground, so the faces are what the eye finds first. */
+.committee-roster {
+	--mark: calc(3 * var(--lh-body));
+	--mark-pad: calc((var(--mark) - 3.25rem) / 2);
+}
+@media (width >= 96rem) and (height >= 56rem) {
+	.committee-roster {
+		--mark-pad: calc((var(--mark) - 4.0625rem) / 2);
+	}
+}
+.committee-row {
+	display: grid;
+	grid-template-columns: var(--mark) minmax(0, 1fr);
+	column-gap: 1.5ch;
+	align-items: center;
+	min-height: var(--mark);
+}
+.committee-row :is(.committee-face, .committee-mark) {
+	width: var(--mark);
+	height: var(--mark);
+}
+.committee-row .committee-mark {
+	box-sizing: border-box;
+	padding: var(--mark-pad);
+}
+/* The name of the thing: bold, the brightest text. */
+.committee-name {
+	color: var(--foreground);
+	font-weight: 700;
+}
+/* What is looked up: the role. */
+.committee-role {
+	color: var(--muted-foreground);
+	font-size: var(--fs-meta);
+	line-height: var(--lh-meta);
+}
+.committee-face {
+	display: block;
+	aspect-ratio: 1;
+	width: 100%;
+	height: auto;
+	object-fit: cover;
+	object-position: 50% 30%;
+	border-radius: var(--radius-sm);
+	background: var(--muted);
+}
+.committee-note {
+	max-width: 72ch;
+}
+
+/* The prompt comes back one empty row under the printout. */
+.committee-back {
+	margin-top: var(--lh-body);
+}
+
+/* The mark is the logo with the member's glyph where the logo has its
+   prompt: the hexagon in the label colour, the screen in the foreground, the
+   glyph cut out of it in the background colour. */
+.identicon {
+	display: block;
+	border-radius: var(--radius-sm);
+	background: var(--fill);
+}
+.identicon-hex {
+	fill: var(--key);
+}
+.identicon-screen {
+	fill: var(--foreground);
+}
+.identicon-glyph {
+	fill: var(--background);
+}
+
+/* A name with a bio leads to it, in the window to the right: underlined in
+   the accent, so it reads as a link without the pointer. */
+.committee-name-link {
+	color: inherit;
+	text-decoration: underline;
+	text-decoration-color: var(--key);
+	text-decoration-thickness: 1px;
+	text-underline-offset: 0.2em;
+	border-radius: 2px;
+	outline: none;
+	transition: color 300ms cubic-bezier(0.25, 0.1, 0.25, 1);
+}
+.committee-name-link:hover {
+	color: var(--accent);
+}
+.committee-name-link:focus-visible {
+	color: var(--accent);
+	outline: 2px solid var(--border-accent);
+	outline-offset: 2px;
+}
+/* Fingers: every name with a bio a full touch target. A name keeps its
+   row: the link stands out of it above and below. */
+@media (pointer: coarse) {
+	.committee-name-link {
+		position: relative;
+		z-index: 1;
+		display: inline-flex;
+		align-items: center;
+		min-height: 2.75rem;
+		margin-block: calc((var(--lh-body) - 2.75rem) / 2);
+		vertical-align: top;
+	}
+}
+
+/* The roster's own command line, in the foreground: what was run. */
+.committee-cmd {
+	display: inline-block;
+	vertical-align: bottom;
+	white-space: nowrap;
+	color: var(--foreground);
+}
+
+/*
+ * bios.md: the bios a year's committee wrote, a `##` heading each, the photo
+ * (or mark) beside it. In a narrow window the photo sits beside the name and
+ * role and the bio runs under both; from 30rem the photo holds the left
+ * column and everything else hangs beside it. Entries are one empty row
+ * apart, split by a rule across the middle of that row. Text at the site's
+ * one size, inherited from the terminal window.
+ */
+.committee-bio-list {
+	list-style: none;
+}
+.committee-bio {
+	--view: calc(3 * var(--lh-body));
+	display: grid;
+	grid-template-columns: var(--view) minmax(0, 1fr);
+	grid-template-areas:
+		"view head"
+		"bio bio"
+		"links links";
+	column-gap: 2ch;
+	align-items: center;
+}
+.committee-bio + .committee-bio {
+	margin-top: calc(var(--lh-body) / 2);
+	padding-top: calc(var(--lh-body) / 2);
+	border-top: 2px solid var(--border);
+}
+@container (width >= 30rem) {
+	.committee-bio {
+		--view: calc(4 * var(--lh-body));
+		grid-template-areas:
+			"view head"
+			"view bio"
+			"view links";
+		grid-template-rows: auto auto 1fr;
+		align-items: start;
+		column-gap: 3ch;
+	}
+}
+/* Two or three bios: the photo larger. */
+@container (width >= 22rem) {
+	.committee-bio-list[data-size="large"] .committee-bio {
+		--view: calc(6 * var(--lh-body));
+	}
+}
+.committee-bio-view {
+	grid-area: view;
+	width: var(--view);
+}
+.committee-bio-view .committee-mark {
+	width: var(--view);
+	height: var(--view);
+}
+.committee-bio-head {
+	grid-area: head;
+	min-width: 0;
+}
+/* The person's `##` heading: the site's heading step, bold, on one row. */
+.committee-bio-name {
+	color: var(--foreground);
+	font-size: var(--fs-head);
+	font-weight: 700;
+	line-height: var(--lh-body);
+}
+.committee-bio-role {
+	color: var(--muted-foreground);
+	font-size: var(--fs-meta);
+	line-height: var(--lh-meta);
+}
+.committee-bio-text {
+	grid-area: bio;
+	max-width: 64ch;
+	overflow-wrap: anywhere;
+	text-wrap: pretty;
+}
+.committee-bio-links {
+	grid-area: links;
+	display: flex;
+	flex-wrap: wrap;
+	column-gap: 3ch;
+	list-style: none;
+}
+@media (width < 48rem), (pointer: coarse) {
+	.committee-bio-link {
+		min-height: 2.75rem;
+		align-items: center;
+	}
+}
+/* The prompt comes back one empty row under the last bio. */
+.committee-bios-body > .committee-back {
+	margin-top: var(--lh-body);
+}
+/* A tablet: bios.md takes the whole width, as account's second column does
+   (a half there is a tall, narrow strip). */
+@media (48rem <= width < 64rem) {
+	.committee-bios-col[data-width] {
+		--col: 1;
+	}
+}
+
+/* Without scripting the years are a listing, not a control; bios.md is
+   its own width container (core's is not there). */
+@media (scripting: none), print {
+	.committee-bios {
+		container-type: inline-size;
+	}
+}
+@media (scripting: none) {
+	.committee-year {
+		cursor: default;
+	}
+}
+
+@media print {
+	.committee-years,
+	.committee-back {
+		display: none;
+	}
+	.committee-bio {
+		break-inside: avoid;
+	}
+}

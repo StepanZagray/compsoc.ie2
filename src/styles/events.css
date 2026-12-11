@@ -1,0 +1,842 @@
+/* events: rules owned by this area. Imported at the end of ../styles.css. */
+
+/* ------------------------------------------------------- the first window */
+
+/*
+ * The first window (`upcoming`), a third of the screen beside the archive
+ * from 64rem. Its text is the site's one reading size (`--fs-body` on
+ * `--lh-body`, styles.css), inherited from the terminal window; the path and
+ * the next event's day (or the hack night's time) are the two things at
+ * `--fs-title`, each two rows tall.
+ *
+ * Space is counted in rows of `--lh-body`, as a terminal counts lines: the
+ * lines of one block touch, blocks are one empty row apart, a command's
+ * output starts on the line under it, and the prompt comes back one empty
+ * row under the last of them. What is left of the window stays empty under
+ * it, like scrollback not yet filled. The output is a width container for
+ * what is laid out by the window's width (`cal`'s months).
+ */
+.up-out {
+	--up-day: calc(var(--fs-title) * 3); /* five cells of the numeral */
+	container-type: inline-size;
+	min-width: 0;
+}
+.up-out > * + * {
+	margin-top: calc(1.5 * var(--lh-body));
+}
+/* A section of the file: its `##` heading (the archive's, beside it), then
+   what it holds half a row under it, so each reads as one block. */
+.up-sec > * + * {
+	margin-top: calc(var(--lh-body) / 2);
+}
+.up-title + * {
+	margin-top: var(--lh-body);
+}
+.up-h2 {
+	font-size: var(--fs-head);
+	font-weight: 700;
+	line-height: var(--lh-body);
+}
+/* The path, on the terminal's grid (no tracking): a cell per character, two
+   rows tall, straight under the command that printed it. */
+.up-title {
+	font-size: var(--fs-title);
+	font-weight: 700;
+	line-height: calc(2 * var(--lh-body));
+	white-space: nowrap;
+}
+/* A command printed in the window, at the window's size. */
+.up-prompt {
+	font-size: inherit;
+	line-height: inherit;
+}
+/* What is looked up: places, counts, hints. */
+.up-meta {
+	color: var(--muted-foreground);
+	font-size: var(--fs-meta);
+	line-height: var(--lh-meta);
+}
+/* The name of a thing: bold, the brightest text. */
+.up-name {
+	color: var(--foreground);
+	font-weight: 700;
+	text-wrap: pretty;
+}
+
+/* What is on next (or the weekly hack night): the day in the margin, then
+   what, when and where, then the window's one primary action. */
+.up-next {
+	display: grid;
+	grid-template-columns: var(--up-day) minmax(0, 1fr);
+	column-gap: 2ch;
+	align-items: start;
+}
+.up-day {
+	display: flex;
+	flex-direction: column;
+}
+.up-day-label {
+	color: var(--muted-foreground);
+	font-size: var(--fs-meta);
+	line-height: var(--lh-body);
+}
+.up-big {
+	color: var(--foreground);
+	font-size: var(--fs-title);
+	font-weight: 700;
+	line-height: calc(1.5 * var(--lh-body));
+}
+.up-go {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: calc(var(--lh-body) / 2) 3ch;
+	margin-top: calc(var(--lh-body) / 2);
+}
+
+/* The events after the next: a line each, their dates in the margin. */
+.up-later {
+	list-style: none;
+}
+.up-later-row {
+	display: grid;
+	grid-template-columns: var(--up-day) minmax(0, 1fr);
+	column-gap: 2ch;
+	align-items: baseline;
+}
+.up-later-link {
+	display: block;
+	min-width: 0;
+	border-radius: 2px;
+	outline: none;
+}
+.up-later-link:is(:hover, :focus-visible) .up-name {
+	color: var(--accent);
+}
+.up-later-link:focus-visible {
+	outline: 2px solid var(--border-accent);
+	outline-offset: 2px;
+}
+
+/* Where new events go up first: one sentence. */
+.up-news {
+	max-width: 60ch;
+	color: var(--muted-foreground);
+	text-wrap: pretty;
+}
+/* "View and join" and the calendar file are full 44px targets under a
+   finger, plain lines under a mouse. */
+.up-route {
+	align-items: center;
+}
+@media (pointer: coarse) {
+	.up-route,
+	.up-join {
+		min-height: 2.75rem;
+	}
+}
+
+/* The prompt back: one empty row under the last output. */
+.up-back {
+	margin-top: var(--lh-body);
+}
+
+/*
+ * `cal -m`, exactly as util-linux prints it: the month 20 cells wide (a day
+ * is two cells, right-aligned, a cell apart), its title centred over them,
+ * six week lines, one row each, straight under its command. Today is in
+ * reverse video; a day something was or is on is in the accent, a link to
+ * it. Two months sit side by side where they fit (on a phone a day may stand
+ * less than a cell from the last, so two months fit).
+ */
+.cal {
+	/* The cell before each day: a cell, as cal prints it, or as little as
+	   half of one where that lets two months sit side by side (a phone). */
+	--cal-pad: clamp(0.5ch, ((100cqw - 2.5ch) / 2 - 14ch) / 6, 1ch);
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--lh-body) 2ch;
+	font-variant-numeric: tabular-nums;
+}
+
+.cal-month {
+	border-collapse: collapse;
+	border-spacing: 0;
+}
+/* Centred over the days; an odd space goes on the left, so over 20 cells
+   the title starts on a cell, where util-linux prints it. */
+.cal-month caption {
+	caption-side: top;
+	text-align: center;
+	white-space: pre;
+	color: var(--foreground);
+	font-weight: 700;
+}
+.cal-month caption[data-odd] {
+	padding-left: 1ch;
+}
+.cal-month :is(th, td) {
+	padding: 0 0 0 var(--cal-pad);
+	text-align: right;
+	font-weight: 400;
+}
+.cal-month :is(th, td):first-child {
+	padding-left: 0;
+}
+.cal-month th {
+	color: var(--muted-foreground);
+}
+.cal-day {
+	position: relative;
+	display: inline-block;
+	width: 2ch;
+	white-space: pre;
+	color: color-mix(in oklch, var(--foreground) 70%, transparent);
+	border-radius: 2px;
+	outline: none;
+	transition:
+		color 300ms cubic-bezier(0.25, 0.1, 0.25, 1),
+		background-color 300ms cubic-bezier(0.25, 0.1, 0.25, 1);
+}
+.cal-day[data-event] {
+	color: var(--accent);
+	font-weight: 700;
+	cursor: pointer;
+}
+/* A day link's target reaches past its two cells (a finger is wider). */
+.cal-day[data-event]::after {
+	content: "";
+	position: absolute;
+	inset: -0.25rem -0.5ch;
+}
+@media (hover: hover) {
+	.cal-day[data-event]:hover {
+		background: color-mix(in oklch, var(--accent) 20%, transparent);
+		color: var(--foreground);
+	}
+}
+.cal-day[data-event]:focus-visible {
+	outline: 2px solid var(--border-accent);
+	outline-offset: 1px;
+}
+/* Today is a fact, not a state: it never fades in (on a prerendered page
+   the day moves from the build's to the visitor's as the page wakes). */
+.cal-day[data-today],
+.cal-day:not([data-event]) {
+	transition: none;
+}
+.cal-day[data-today] {
+	background: var(--foreground);
+	color: var(--background);
+}
+.cal-day[data-today][data-event] {
+	background: var(--accent);
+	color: var(--background);
+}
+/*
+ * The archive's command, at the archive's own prompt: it changes with the
+ * filter, at once, and wraps in a narrow window.
+ */
+.archive-echo {
+	white-space: pre-wrap;
+}
+
+/*
+ * The archive: a log, on the site's one reading size (inherited from the
+ * terminal window, as its prompt is). It reads top down: the heading, the
+ * search (a field, and what to try under it), a year to pick, then the list
+ * under a heading per month. Its output is a width container (`archive`), so its
+ * columns follow the window's width, not the screen's.
+ */
+.archive-out {
+	container: archive / inline-size;
+	min-width: 0;
+}
+/* A `##` heading: the site's heading step, bold, on one row, straight
+   under the command. */
+.archive-h2 {
+	font-size: var(--fs-head);
+	font-weight: 700;
+	line-height: var(--lh-body);
+}
+/* Under the filter: loading, an error, nothing found. One row down. */
+.archive-note {
+	margin-top: calc(var(--lh-body) / 2);
+	color: var(--muted-foreground);
+}
+@media (pointer: coarse) {
+	.archive-retry {
+		display: inline-flex;
+		align-items: center;
+		min-height: 2.75rem;
+	}
+}
+.archive-more {
+	margin-top: calc(var(--lh-body) / 4);
+	font-size: var(--fs-meta);
+}
+/* The prompt back, one empty row under the listing. */
+.archive-back {
+	padding-top: var(--lh-body);
+}
+.archive-back-line {
+	font-size: inherit;
+	line-height: inherit;
+}
+
+/* The plot's height and the room over a bar are set on the rail and used by
+   its smaller counts: registered as lengths, they inherit as the rail's
+   pixels, so a count stands on its bar. */
+@property --year-plot {
+	syntax: "<length>";
+	inherits: true;
+	initial-value: 0px;
+}
+@property --year-room {
+	syntax: "<length>";
+	inherits: true;
+	initial-value: 0px;
+}
+
+/*
+ * The year rail: a radio per year drawn as a bar chart of that year's events,
+ * and `all`, which has no bar and prints its count instead. Each year's
+ * label is underlined, dotted, as the filters to try are: a filter to press.
+ * The year picked is the accent bar, its label bold and bright and its count
+ * over it. It fills the width where it fits; on a phone it is one row that
+ * scrolls sideways, snapping to years, with a fade on the side that has more.
+ */
+.year-rail {
+	min-inline-size: 0;
+	border: 0;
+	margin: calc(var(--lh-body) / 2) 0 0;
+	padding: 0;
+}
+.year-scroll {
+	/* Three rows of plot, the top one room for the count over the tallest
+	   bar. */
+	--year-plot: calc(3 * var(--lh-body));
+	--year-room: var(--lh-body);
+	position: relative;
+	display: flex;
+	/* Right to left, laid out reversed: the years still read 2015 → 2026
+	   left to right, but a scroller opens at its start, so a phone shows the
+	   latest years and `all` from the first paint, before any script. */
+	direction: rtl;
+	flex-direction: row-reverse;
+	overflow-x: auto;
+	overscroll-behavior-x: contain;
+	scroll-snap-type: x proximity;
+	scroll-padding-inline: 2rem;
+	scrollbar-width: none;
+	/* Room for the focus outline, which the scroller would clip. */
+	padding: 2px;
+	margin: -2px;
+}
+.year-scroll::-webkit-scrollbar {
+	display: none;
+}
+/* Before the script has measured it, a phone's rail is known to have more
+   on the left. */
+@media (width < 48rem) {
+	.year-scroll:not([data-measured]) {
+		mask-image: linear-gradient(to left, black calc(100% - 3rem), transparent);
+	}
+}
+.year-scroll[data-more-end] {
+	mask-image: linear-gradient(to right, black calc(100% - 3rem), transparent);
+}
+.year-scroll[data-more-start] {
+	mask-image: linear-gradient(to left, black calc(100% - 3rem), transparent);
+}
+.year-scroll[data-more-start][data-more-end] {
+	mask-image: linear-gradient(
+		to right,
+		transparent,
+		black 3rem,
+		black calc(100% - 3rem),
+		transparent
+	);
+}
+
+/* Years sit edge to edge, so their axes join into one baseline. */
+.year {
+	/* The bar's colour: quiet grey, the label colour with `all`, lighter
+	   under the pointer or the keyboard, the accent for the year picked. */
+	--bar: color-mix(in oklch, var(--muted-foreground) 70%, transparent);
+	/* Holds its (visually hidden) radio, so focusing it scrolls nothing. */
+	position: relative;
+	direction: ltr;
+	flex: 1 0 6ch;
+	scroll-snap-align: center;
+	display: flex;
+	flex-direction: column;
+	border-radius: var(--radius-sm);
+	color: var(--muted-foreground);
+	font-size: var(--fs-meta);
+	cursor: pointer;
+	user-select: none;
+	transition:
+		color 300ms cubic-bezier(0.25, 0.1, 0.25, 1),
+		background-color 300ms cubic-bezier(0.25, 0.1, 0.25, 1);
+}
+/* A finger needs the label's row to be a target too. */
+@media (pointer: coarse) {
+	.year {
+		min-height: 2.75rem;
+	}
+}
+.year-plot {
+	position: relative;
+	height: var(--year-plot);
+	border-bottom: 2px solid var(--border);
+}
+.year-fill {
+	position: absolute;
+	bottom: 0;
+	left: 0;
+	right: 0;
+	width: min(100% - 1rem, 3rem);
+	height: max(3px, calc(var(--m) * (var(--year-plot) - var(--year-room))));
+	margin-inline: auto;
+	background: var(--bar);
+	transition: background-color 300ms cubic-bezier(0.25, 0.1, 0.25, 1);
+}
+.year-count {
+	position: absolute;
+	left: 0;
+	right: 0;
+	bottom: max(3px, var(--m) * (var(--year-plot) - var(--year-room)));
+	line-height: var(--lh-meta);
+	text-align: center;
+	color: var(--foreground);
+	visibility: hidden;
+}
+.year-label {
+	line-height: var(--lh-body);
+	text-align: center;
+	text-decoration: underline dotted;
+	text-decoration-color: var(--border-secondary);
+	text-underline-offset: 0.3em;
+}
+/* `all` is not a year: no bar and no axis, set a little apart, its count
+   always printed where a bar would stand. */
+.year[data-year="all"] {
+	margin-inline-start: 1rem;
+}
+.year[data-year="all"] .year-plot {
+	border-bottom-color: transparent;
+}
+.year[data-year="all"] .year-count {
+	bottom: 0;
+	line-height: var(--lh-body);
+	color: var(--muted-foreground);
+	visibility: visible;
+}
+
+.year-scroll[data-all] .year {
+	--bar: var(--key);
+}
+.year-scroll .year:is(:hover, :has(:focus-visible)) {
+	--bar: var(--muted-foreground);
+	color: var(--foreground);
+}
+@media (hover: hover) {
+	.year:hover {
+		background: color-mix(in oklch, var(--foreground) 7%, transparent);
+	}
+}
+.year-scroll .year[data-on] {
+	--bar: var(--accent);
+	color: var(--foreground);
+	cursor: default;
+}
+.year[data-on] .year-label {
+	font-weight: 700;
+	text-decoration-style: solid;
+	text-decoration-color: currentColor;
+}
+.year:is(:hover, :has(:focus-visible), [data-on]) .year-count {
+	visibility: visible;
+}
+.year[data-on] .year-count {
+	color: var(--foreground);
+	font-weight: 700;
+}
+.year[data-year="all"]:is(:hover, :has(:focus-visible)) .year-count {
+	color: var(--foreground);
+}
+.year-scroll[data-searching] .year[data-hit] .year-count {
+	visibility: visible;
+}
+/* While searching, every year with a match prints its count (a word found
+   once or twice makes a low bar); the picked one stands out in white. */
+.year-scroll[data-searching]
+	.year:not([data-on], :hover, :has(:focus-visible))
+	.year-count {
+	color: var(--muted-foreground);
+}
+.year:has(:focus-visible) {
+	outline: 2px solid var(--border-accent);
+	outline-offset: -2px;
+}
+
+/*
+ * The search: the first thing under the heading, and the one field in the
+ * window: a box a step lighter than the glass with a border that can be
+ * seen, a magnifier, the count of what is found at its end. It lights
+ * (the accent border, the magnifier) while typed in. The clear control
+ * replaces the browser's own (inconsistent).
+ */
+.archive-grep {
+	margin-top: calc(var(--lh-body) / 2);
+}
+.archive-grep input[type="search"]::-webkit-search-cancel-button,
+.archive-grep input[type="search"]::-webkit-search-decoration {
+	appearance: none;
+	display: none;
+}
+.grep-line {
+	display: flex;
+	align-items: center;
+	gap: 1ch;
+	height: 2.75rem;
+	padding-inline: 1.25ch 1.5ch;
+	border: 2px solid color-mix(in oklch, var(--foreground) 25%, transparent);
+	border-radius: var(--radius-sm);
+	background: color-mix(in oklch, var(--foreground) 6%, transparent);
+	cursor: text;
+	transition:
+		border-color 300ms cubic-bezier(0.25, 0.1, 0.25, 1),
+		background-color 300ms cubic-bezier(0.25, 0.1, 0.25, 1);
+}
+@media (hover: hover) {
+	.grep-line:hover {
+		border-color: color-mix(in oklch, var(--foreground) 45%, transparent);
+	}
+}
+.grep-line:focus-within {
+	border-color: var(--border-accent);
+	background: color-mix(in oklch, var(--foreground) 9%, transparent);
+}
+.grep-icon {
+	flex: none;
+	width: 1.125rem;
+	height: 1.125rem;
+	color: var(--muted-foreground);
+	transition: color 300ms cubic-bezier(0.25, 0.1, 0.25, 1);
+}
+.grep-line:focus-within .grep-icon {
+	color: var(--accent);
+}
+/* The body size (never under 16px, or iOS zooms the page in when the box
+   takes focus): form controls do not inherit it on their own. */
+.grep-input {
+	flex: 1;
+	min-width: 0;
+	height: 100%;
+	background: transparent;
+	color: var(--foreground);
+	font-size: inherit;
+	outline: none;
+}
+.grep-input::placeholder {
+	color: var(--muted-foreground);
+	opacity: 1;
+}
+.grep-clear {
+	display: inline-flex;
+	flex-shrink: 0;
+	align-items: center;
+	justify-content: center;
+	width: 2.75rem;
+	height: 2.5rem;
+	margin-inline: -0.75rem -0.25rem;
+	color: var(--muted-foreground);
+	border-radius: var(--radius-sm);
+	cursor: pointer;
+	outline: none;
+	transition: color 300ms cubic-bezier(0.25, 0.1, 0.25, 1);
+}
+.grep-clear:hover,
+.grep-clear:focus-visible {
+	color: var(--foreground);
+}
+.grep-clear:focus-visible {
+	outline: 2px solid var(--border-accent);
+	outline-offset: -6px;
+}
+.grep-status {
+	flex: none;
+	color: var(--muted-foreground);
+	font-size: var(--fs-meta);
+}
+
+/* Searches to try, under the field: small buttons, the one in use lit. */
+.grep-try {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.375rem;
+	margin-top: 0.5rem;
+	color: var(--muted-foreground);
+	font-size: var(--fs-meta);
+	line-height: var(--lh-meta);
+}
+.grep-try-label {
+	margin-inline-end: 0.5ch;
+}
+.grep-try-term {
+	display: inline-flex;
+	align-items: center;
+	height: 1.75rem;
+	padding-inline: 1ch;
+	border-radius: var(--radius-sm);
+	background: color-mix(in oklch, var(--foreground) 6%, transparent);
+	color: var(--muted-foreground);
+	cursor: pointer;
+	outline: none;
+	transition:
+		color 300ms cubic-bezier(0.25, 0.1, 0.25, 1),
+		background-color 300ms cubic-bezier(0.25, 0.1, 0.25, 1);
+}
+@media (pointer: coarse) {
+	.grep-try-term {
+		min-height: 2.75rem;
+		padding-inline: 1.5ch;
+	}
+}
+@media (hover: hover) {
+	.grep-try-term:hover {
+		background: color-mix(in oklch, var(--foreground) 12%, transparent);
+		color: var(--foreground);
+	}
+}
+.grep-try-term[aria-pressed="true"] {
+	background: color-mix(in oklch, var(--accent) 22%, transparent);
+	color: var(--foreground);
+}
+.grep-try-term:focus-visible {
+	outline: 2px solid var(--border-accent);
+	outline-offset: 1px;
+}
+
+/*
+ * The log: a heading per month, then one line per event in columns on the
+ * mono grid: the weekday and day, the start time and the place where the
+ * window is wide enough for them, and a chevron at the end (the line
+ * opens). The name is the bold thing; weekly fixtures sit back in regular
+ * weight so the one-offs stand out. No rules between lines: the month
+ * headings carry the structure.
+ */
+.log {
+	margin-top: calc(var(--lh-body) / 2);
+}
+.log-month {
+	margin-top: var(--lh-body);
+	padding-bottom: 0.25rem;
+	border-bottom: 2px solid var(--border);
+	margin-bottom: 0.25rem;
+	color: var(--foreground);
+	font-weight: 700;
+}
+.log > li:first-child > .log-month {
+	margin-top: calc(var(--lh-body) / 2);
+}
+.log-month-year {
+	color: var(--muted-foreground);
+	font-weight: 400;
+}
+.log-row {
+	margin-inline: -0.75rem;
+	border-radius: var(--radius-sm);
+	transition: background-color 300ms cubic-bezier(0.25, 0.1, 0.25, 1);
+}
+.log-row[open] {
+	background: color-mix(in oklch, var(--foreground) 5%, transparent);
+}
+.log-line {
+	--date: 6ch;
+	--time: 0ch;
+	display: grid;
+	grid-template-columns: var(--date) minmax(0, 1fr) 1ch;
+	column-gap: 2ch;
+	align-items: baseline;
+	padding: 0.375rem 0.75rem;
+	list-style: none;
+	border-radius: var(--radius-sm);
+	cursor: pointer;
+	outline: none;
+	transition: background-color 300ms cubic-bezier(0.25, 0.1, 0.25, 1);
+}
+/* A phone's window: a cell less between the columns, for the name. */
+@container archive (width < 36rem) {
+	.log-line {
+		column-gap: 1.5ch;
+	}
+}
+/* A full 44px target on a touch screen. */
+@media (pointer: coarse) {
+	.log-line {
+		align-content: center;
+		min-height: 2.75rem;
+	}
+}
+.log-line::-webkit-details-marker {
+	display: none;
+}
+.log-time {
+	display: none;
+	color: var(--muted-foreground);
+}
+/* The title column stops at 60ch (all but a handful of titles fit, the rest
+   wrap) and the place takes what is left, at least 22ch: it reads straight
+   after its title. */
+@container archive (width >= 36rem) {
+	.log-line {
+		grid-template-columns: var(--date) minmax(0, 60ch) minmax(22ch, 1fr) 1ch;
+	}
+}
+@container archive (width >= 52rem) {
+	.log-line {
+		--time: 5ch;
+		grid-template-columns:
+			var(--date) var(--time) minmax(0, 60ch) minmax(22ch, 1fr)
+			1ch;
+	}
+	.log-time {
+		display: block;
+	}
+}
+@media (hover: hover) {
+	.log-line:hover {
+		background: color-mix(in oklch, var(--foreground) 7%, transparent);
+	}
+}
+.log-line:focus-visible {
+	outline: 2px solid var(--border-accent);
+	outline-offset: -2px;
+}
+.log-date {
+	white-space: nowrap;
+	color: var(--muted-foreground);
+}
+.log-title {
+	min-width: 0;
+	font-weight: 700;
+	color: var(--foreground);
+	text-wrap: pretty;
+}
+.log-row[data-routine]:not([open]) .log-title {
+	font-weight: 400;
+	color: var(--muted-foreground);
+}
+@media (hover: hover) {
+	.log-row[data-routine] .log-line:hover .log-title {
+		color: var(--foreground);
+	}
+}
+.log-place {
+	display: none;
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	color: var(--muted-foreground);
+	font-size: var(--fs-meta);
+}
+@container archive (width >= 36rem) {
+	.log-place {
+		display: block;
+	}
+}
+/* The line's chevron, at its end: it points down once the line is open. */
+.log-mark {
+	align-self: center;
+	justify-self: end;
+	width: 0.5rem;
+	height: 0.5rem;
+	border: solid var(--muted-foreground);
+	border-width: 0 2px 2px 0;
+	rotate: -45deg;
+	opacity: 0.6;
+	transition:
+		rotate 300ms cubic-bezier(0.25, 0.1, 0.25, 1),
+		opacity 300ms cubic-bezier(0.25, 0.1, 0.25, 1),
+		border-color 300ms cubic-bezier(0.25, 0.1, 0.25, 1);
+}
+.log-row[open] .log-mark {
+	rotate: 45deg;
+}
+.log-line:hover .log-mark,
+.log-row[open] .log-mark {
+	border-color: var(--foreground);
+	opacity: 1;
+}
+.log-line:focus-visible .log-mark {
+	border-color: var(--accent);
+	opacity: 1;
+}
+
+/* An opened line: when and where as key/value rows, then the description at
+   a reading measure, all under the title column. */
+.log-body {
+	--lead: calc(6ch + 2ch);
+	padding: 0.25rem 0.75rem var(--lh-body) calc(0.75rem + var(--lead));
+}
+@container archive (width >= 52rem) {
+	.log-body {
+		--lead: calc(6ch + 2ch + 5ch + 2ch);
+	}
+}
+/* On a phone the description takes the window's width. */
+@container archive (width < 36rem) {
+	.log-body {
+		--lead: 0ch;
+	}
+}
+.log-text {
+	max-width: 68ch;
+	margin-top: calc(var(--lh-body) / 2);
+	color: var(--muted-foreground);
+	overflow-wrap: anywhere;
+}
+.log-text > * + * {
+	margin-top: calc(var(--lh-body) / 2);
+}
+.log-text ul {
+	list-style: none;
+	padding: 0;
+}
+.log-text li {
+	position: relative;
+	padding-inline-start: 2ch;
+}
+.log-text li::before {
+	content: "\2022";
+	position: absolute;
+	left: 0;
+	color: var(--muted-foreground);
+}
+.log-link {
+	margin-top: calc(var(--lh-body) / 2);
+}
+.log-out {
+	align-items: center;
+}
+@media (pointer: coarse) {
+	.log-out {
+		min-height: 2.75rem;
+	}
+}
+
+/* Without JavaScript the archive can't be read: no search, no picking. */
+@media (scripting: none) {
+	.archive-loading,
+	.archive-grep {
+		display: none;
+	}
+	.year {
+		pointer-events: none;
+	}
+}

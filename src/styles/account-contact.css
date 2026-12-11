@@ -1,0 +1,621 @@
+/* account-contact: the /account/ and /contact/ workspaces. Imported at the end
+   of ../styles.css. */
+
+/*
+ * Every terminal here prints at the site's one reading size (`--fs-body` on
+ * `--lh-body`, styles.css), inherited from the window, the same on every
+ * page and at every window size. Space is counted in rows of `--lh-body`,
+ * as a terminal counts lines: the lines of one block touch, blocks are one
+ * empty row apart, and the prompt comes back one empty row under the last
+ * of them. Nothing spreads the output down its window; what is left over
+ * stays empty under the returning prompt, like scrollback not yet filled.
+ * A window too empty for its screen is fixed by how the page is tiled (the
+ * column shares below), never by larger type or wider gaps.
+ *
+ * The output is a width container (`ac-text`) for what it lays out by its
+ * own width (account.md's two panes).
+ */
+/* The page's title: its path, as a prompt shows it. Two rows tall, so what
+   follows stays on the window's rows. */
+.ac-h1 {
+	font-size: var(--fs-title);
+	font-weight: 700;
+	line-height: calc(2 * var(--lh-body));
+	white-space: nowrap;
+}
+.ac-lead {
+	max-width: 68ch;
+	text-wrap: pretty;
+}
+.ac-text {
+	container: ac-text / inline-size;
+	min-width: 0;
+}
+.ac-text > * + * {
+	margin-top: var(--lh-body);
+}
+/* A heading touches what it heads; so does the page's title its paragraph. */
+.ac-text > .ac-h1 + .ac-lead {
+	margin-top: 0;
+}
+
+/* Markdown headings keep their hashes, as glow shows them: the heading step,
+   bold, on one row. */
+.ac-h2 {
+	margin-bottom: calc(var(--lh-body) / 4);
+	font-size: var(--fs-head);
+	font-weight: 700;
+	line-height: var(--lh-body);
+}
+/* The name of a thing (a step): bold, in the foreground. */
+.ac-h3 {
+	color: var(--foreground);
+	font-weight: 700;
+}
+
+/*
+ * A text control inside a window: `copy`, `use aoife`. A word, not an icon;
+ * muted until the pointer or the keyboard is on it. A row tall; 44px on
+ * touch screens.
+ */
+.ac-control {
+	display: inline-flex;
+	align-items: center;
+	min-height: var(--lh-body);
+	padding-inline: 1ch;
+	color: var(--muted-foreground);
+	border-radius: 2px;
+	cursor: pointer;
+	outline: none;
+	/* Pressable, and says so at rest: the dotted underline of the
+	   archive's filter words. */
+	text-decoration: underline dotted;
+	text-decoration-thickness: 1px;
+	text-underline-offset: 0.3em;
+	transition: color 300ms cubic-bezier(0.25, 0.1, 0.25, 1);
+}
+.ac-control:hover,
+.ac-control:focus-visible,
+.ac-control[data-state="copied"],
+.ac-control[data-state="selected"] {
+	color: var(--foreground);
+}
+.ac-control:focus-visible {
+	outline: 2px solid var(--border-accent);
+	outline-offset: -2px;
+}
+@media (pointer: coarse) {
+	.ac-control {
+		min-height: 2.75rem;
+	}
+}
+
+/* A link on a line of its own: a 44px target under a finger that takes no
+   more than its row (the target reaches into the rows around it). */
+@media (pointer: coarse) {
+	.ac-hit {
+		padding-block: calc((2.75rem - var(--lh-body)) / 2);
+		margin-block: calc((var(--lh-body) - 2.75rem) / 2);
+	}
+}
+
+/* ---------------------------------------------------------------- account */
+
+/*
+ * The account workspace arrives with account.md beside the username column
+ * (the engine's lead pair: the shares add up to the whole):
+ *
+ *   from 80rem: half each. account.md in one column of text, its measure
+ *     about 65 characters; username.md over request.txt, each with a full
+ *     line for the email address and the request's longest line
+ *   64rem to 80rem: account.md is the whole screen, in two panes (how to
+ *     get one, what you get), the username column half of it, a step along
+ *   tablets and phones: a column per screen
+ */
+.account-col-doc,
+.account-col-pick {
+	--col-a: 1;
+	--col-s: 1;
+}
+@media (64rem <= width < 80rem) {
+	.account-col-doc,
+	.account-col-pick {
+		--col-s: 0.5;
+	}
+}
+@media (width >= 80rem) {
+	.account-col-doc,
+	.account-col-pick {
+		--col-a: 0.5;
+		--col-s: 0.5;
+	}
+}
+@media (width >= 64rem) {
+	.account-col-doc[data-width] {
+		--col: var(--col-a);
+	}
+	.account-col-pick[data-width] {
+		--col: var(--col-s);
+	}
+}
+/* Tablets: a half is a tall narrow strip, so the username column is the
+   whole width. */
+@media (48rem <= width < 64rem) {
+	.account-col-pick[data-width] {
+		--col: 1;
+	}
+}
+
+/* account.md's two sections: one under the other, or, where the output
+   holds two measures of text side by side (58em: two of about 46
+   characters and the gap), how-to on the left, read first, and what you
+   get on the right, their headings on one row. */
+.account-panes {
+	display: grid;
+	row-gap: var(--lh-body);
+}
+.account-pane {
+	min-width: 0;
+}
+@container ac-text (width >= 58em) {
+	.account-panes {
+		grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+		column-gap: 4ch;
+	}
+}
+
+/* The steps are a sequence: real list numbers, part of each step's name
+   (bold, in the foreground: they are not pressed). A step's lines touch;
+   steps are a row apart. */
+.account-steps {
+	display: grid;
+	row-gap: var(--lh-body);
+	list-style: decimal;
+	padding-left: 3ch;
+}
+.account-steps > li {
+	padding-left: 1ch;
+}
+.account-steps > li::marker {
+	color: var(--foreground);
+	font-weight: 700;
+}
+.account-steps p {
+	max-width: 64ch;
+	text-wrap: pretty;
+}
+/* The window's one primary action, at the reading size, its block on the
+   second of two rows under the step's text. */
+.account-join {
+	margin-top: calc(2 * var(--lh-body) - 2.5rem);
+	font-size: var(--fs-body);
+}
+@media (pointer: coarse) {
+	.account-join {
+		height: 2.75rem;
+		margin-top: calc(2 * var(--lh-body) - 2.75rem);
+	}
+}
+/* `user  you  pick one`. */
+.account-pick {
+	margin-left: 2ch;
+}
+.account-fact {
+	overflow-wrap: anywhere;
+}
+
+/*
+ * username.md sits over request.txt, as tall as its text (a width container
+ * only, since a size container's height cannot come from what it holds);
+ * request.txt takes the rest of the column. It still shrinks, and scrolls,
+ * where the column is too short for both.
+ */
+@media screen and (scripting: enabled) {
+	.ac-fit {
+		flex: 0 1 auto;
+		container-type: inline-size;
+	}
+}
+.account-pick-kv {
+	align-items: baseline;
+}
+
+/*
+ * The `user` row's field. Its text starts on the value column, where
+ * `email`'s value starts below it: the frame and its 1ch of padding hang
+ * out into the gap after the key. Room for 32 characters, so typing never
+ * moves it; a block caret, as at a shell prompt. The reading size (at
+ * least 16px, so a phone doesn't zoom in on focus).
+ */
+.account-username {
+	display: block;
+	width: min(calc(34ch + 4px), calc(100% + 1ch + 2px));
+	height: calc(var(--lh-body) + 0.75rem);
+	margin-left: calc(-1ch - 2px);
+	padding-inline: 1ch;
+	/* A control's boundary: --input (the window border's colour at night;
+	   3:1 on the glass by day). */
+	border: 2px solid var(--input);
+	border-radius: var(--radius-md);
+	background: transparent;
+	color: var(--foreground);
+	font-size: var(--fs-body);
+	font-weight: 700;
+	caret-color: var(--foreground);
+	caret-shape: block;
+	outline: none;
+	transition: border-color 300ms cubic-bezier(0.25, 0.1, 0.25, 1);
+}
+.account-username::placeholder {
+	color: var(--muted-foreground);
+	opacity: 1;
+}
+@media (hover: hover) {
+	.account-username:hover {
+		border-color: var(--border-secondary);
+	}
+}
+.account-username:focus-visible {
+	border-color: var(--border-accent);
+}
+@media (pointer: coarse) {
+	.account-username {
+		height: 2.75rem;
+	}
+}
+
+/*
+ * The line under the field: the rule, "a preview", or what's wrong and the
+ * nearest name that isn't. All three are laid out in one cell and one is
+ * shown, so the rows below never move while you type.
+ */
+.account-note {
+	display: grid;
+	text-wrap: pretty;
+}
+/* The lines not shown are hidden. */
+.account-note-line {
+	grid-area: 1 / 1;
+}
+.account-note-line:not([data-shown]) {
+	visibility: hidden;
+}
+
+/* The offered fix: a word in the line, with a 44px target (centred on it)
+   that doesn't make the line any taller. */
+.account-fix {
+	position: relative;
+	display: inline;
+	min-height: 0;
+	padding: 0;
+}
+.account-fix::after {
+	content: "";
+	position: absolute;
+	inset: calc(50% - 1.375rem) -0.5ch;
+}
+.account-fix-name {
+	display: inline-block;
+	max-width: 24ch;
+	overflow: hidden;
+	color: var(--foreground);
+	font-weight: 700;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	vertical-align: bottom;
+	/* An inline block does not take its parent's underline: its own. */
+	text-decoration: underline dotted;
+	text-decoration-thickness: 1px;
+	text-underline-offset: 0.3em;
+}
+.account-fix:focus-visible {
+	outline-offset: 2px;
+}
+
+/* request.txt: where it goes, the file, the two ways to send it. */
+.ac-file {
+	color: var(--foreground);
+	font: inherit;
+	white-space: pre-wrap;
+	overflow-wrap: anywhere;
+}
+.ac-actions {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	column-gap: 2ch;
+}
+.ac-actions .ac-control {
+	margin-left: -1ch;
+}
+
+/* ---------------------------------------------------------------- contact */
+
+/*
+ * The contact workspace arrives with contact.md and the map side by side:
+ * half each; from 85rem contact.md a third (its longest line, the email
+ * address and `copy`, is 40 characters) and the map two thirds, with
+ * instagram a third beside it a step along. Tablets: each viewer the whole
+ * width (a half is a tall narrow strip there).
+ */
+@media (width >= 85rem) {
+	.contact-col-reach[data-width],
+	.contact-col-ig[data-width] {
+		--col: calc(1 / 3);
+	}
+	.contact-col-map[data-width] {
+		--col: calc(2 / 3);
+	}
+}
+@media (48rem <= width < 64rem) {
+	.contact-col-map[data-width],
+	.contact-col-ig[data-width] {
+		--col: 1;
+	}
+}
+
+/* One group per channel: its name, what it is for, its link. Groups are a
+   row apart, their lines touch. */
+.contact-list {
+	display: grid;
+	row-gap: var(--lh-body);
+}
+.contact-name {
+	color: var(--foreground);
+	font-weight: 700;
+}
+.contact-way {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: baseline;
+	column-gap: 2ch;
+}
+/* `copy`'s text starts where a line does when it wraps under the address
+   (its 1ch of padding hangs into the window's). */
+.contact-way .contact-copy {
+	margin-left: -1ch;
+}
+/* An address is a line of text that may wrap at its dots. */
+.contact-address {
+	display: inline;
+}
+/*
+ * Touch screens: 44px to tap on a link that is one line of text, without
+ * making its line 44px tall: a clear box over it, centred on it, at least
+ * as tall as it is. Groups are a row apart, so no two boxes overlap.
+ */
+@media (pointer: coarse) {
+	.contact-address,
+	.contact-plan-link,
+	.account-pick {
+		position: relative;
+	}
+	.contact-address::before,
+	.contact-plan-link::before,
+	.account-pick::before {
+		content: "";
+		position: absolute;
+		inset: min(0px, calc(50% - 1.375rem)) 0;
+	}
+	.contact-way .contact-copy {
+		min-height: var(--lh-body);
+		position: relative;
+	}
+	.contact-way .contact-copy::before {
+		content: "";
+		position: absolute;
+		inset: calc(50% - 1.375rem) 0;
+	}
+}
+
+/*
+ * The viewers: media edge to edge, the status line under it: the place (or
+ * the account) at the reading size, the coordinates (or what it posts) a
+ * lookup under it, and the way out.
+ */
+.contact-viewer {
+	display: flex;
+	flex-direction: column;
+	height: 100%;
+	min-height: 0;
+}
+.contact-media {
+	position: relative;
+	flex: 1 1 0;
+	min-height: 0;
+}
+.contact-status {
+	display: flex;
+	flex: none;
+	align-items: center;
+	justify-content: space-between;
+	column-gap: 2ch;
+	padding: 0.5rem var(--pad);
+	border-top: 2px solid var(--border);
+	font-size: var(--fs-body);
+	line-height: var(--lh-body);
+}
+/* Where the place and the way out don't fit one line (a phone), the way
+   out goes under the place, and the place keeps the whole line. */
+.contact-status {
+	flex-wrap: wrap;
+}
+.contact-status > :first-child {
+	flex: 1 1 auto;
+	min-width: 0;
+}
+/* The place wraps (at its comma, on a phone) rather than lose its end. */
+.contact-status-name {
+	display: block;
+	color: var(--foreground);
+	text-wrap: balance;
+}
+.contact-status-meta {
+	display: block;
+	color: var(--muted-foreground);
+	font-size: var(--fs-meta);
+	line-height: var(--lh-meta);
+}
+.contact-status-link {
+	align-items: center;
+	white-space: nowrap;
+}
+@media (pointer: coarse) {
+	.contact-status-link {
+		min-height: 2.75rem;
+	}
+}
+
+/* Until the map has drawn, the window says where it is coming from. */
+.contact-media-wait {
+	position: absolute;
+	inset: 0;
+	display: grid;
+	place-items: center;
+	color: var(--muted-foreground);
+	font-size: var(--fs-meta);
+	line-height: var(--lh-meta);
+}
+/* Google's map as Google draws it: no filter (the colours are frozen). */
+.contact-map {
+	position: absolute;
+	inset: 0;
+	display: block;
+	width: 100%;
+	height: 100%;
+	border: 0;
+}
+/* Over a frame until it is clicked: the wheel stays the desktop's. */
+.contact-guard {
+	position: absolute;
+	inset: 0;
+	z-index: 1;
+}
+
+/*
+ * The Instagram window. Instagram's profile embed is a white header (147px,
+ * 157px from 480px wide) over a 3-wide grid of square posts, two rows: 2/3
+ * of its width. Its box is exactly that, as large as the media allows, and
+ * crops the frame where the posts end, so there is never a blank strip
+ * under them; the frame is taller than the box, so it never scrolls inside
+ * itself. It loads at that size, out of sight; until then the media says
+ * what it would show, and `load preview`.
+ */
+.contact-ig-media {
+	display: grid;
+	place-items: center;
+}
+@media screen {
+	.contact-ig-media {
+		container: ig / size;
+	}
+}
+.contact-embed {
+	--head: 9.8125rem;
+	--ew: min(100cqw, (100cqh - var(--head)) * 1.5);
+	position: relative;
+	width: var(--ew);
+	height: calc(var(--head) + var(--ew) * 2 / 3);
+	overflow: hidden;
+}
+@container ig (width < 30rem) {
+	.contact-embed {
+		--head: 9.1875rem;
+	}
+}
+.contact-embed-frame {
+	position: absolute;
+	top: 0;
+	left: 0;
+	display: block;
+	width: 100%;
+	height: calc(100% + 4rem);
+	border: 0;
+	visibility: hidden;
+}
+.contact-embed-frame[data-shown] {
+	visibility: visible;
+}
+.contact-ig-wait {
+	position: absolute;
+	inset: 0;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	row-gap: var(--lh-body);
+	padding: var(--pad);
+	color: var(--muted-foreground);
+	font-size: var(--fs-body);
+	line-height: var(--lh-body);
+	text-align: center;
+}
+.contact-ig-what {
+	max-width: 46ch;
+	text-wrap: pretty;
+}
+
+/* `load preview`: a framed word. */
+.contact-load {
+	display: inline-flex;
+	align-items: center;
+	min-height: 2.75rem;
+	padding-inline: 2ch;
+	border: 2px solid var(--input);
+	border-radius: var(--radius-md);
+	color: var(--foreground);
+	font-weight: 700;
+	cursor: pointer;
+	outline: none;
+	transition: border-color 300ms cubic-bezier(0.25, 0.1, 0.25, 1);
+}
+@media (hover: hover) {
+	.contact-load:hover {
+		border-color: var(--border-secondary);
+	}
+}
+.contact-load:focus-visible {
+	border-color: var(--border-accent);
+}
+.contact-load[aria-disabled="true"] {
+	color: var(--muted-foreground);
+	cursor: progress;
+}
+
+/* Without JS and in print the viewers are in the page's flow: the map takes
+   a fixed height; Instagram's media is as tall as what it says. */
+@media (scripting: none), print {
+	.contact-media {
+		flex: none;
+	}
+	.contact-map-media {
+		height: 24rem;
+	}
+	.contact-ig-media {
+		display: block;
+	}
+	.contact-embed {
+		display: none;
+	}
+	.contact-ig-wait {
+		position: static;
+		padding: 3rem var(--pad);
+	}
+}
+
+/*
+ * What needs JavaScript to do anything is not shown without it, and what
+ * only makes sense without it is shown only then. Last in the file, so it
+ * wins over the display each of those controls sets above.
+ */
+.ac-no-js {
+	display: none;
+}
+@media (scripting: none) {
+	.ac-needs-js {
+		display: none;
+	}
+	.ac-no-js {
+		display: inline;
+	}
+}

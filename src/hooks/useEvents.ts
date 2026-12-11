@@ -68,7 +68,11 @@ export function useEvents(scope: EventsScope) {
 	const [state, setState] = useState<EventsState | null>(
 		null,
 	)
+	// Bumped by `retry`: re-runs the effect, which starts a fresh request
+	// because a failed scope has already been dropped from `pending`.
+	const [attempt, setAttempt] = useState(0)
 
+	// biome-ignore lint/correctness/useExhaustiveDependencies: `attempt` only triggers a re-run.
 	useEffect(() => {
 		// No early return for cached scopes: the fetch may have finished between
 		// this render and the effect, and only setState re-renders the page.
@@ -85,7 +89,7 @@ export function useEvents(scope: EventsScope) {
 		return () => {
 			active = false
 		}
-	}, [scope])
+	}, [scope, attempt])
 
 	// A scope fetched earlier renders straight from the cache, without a
 	// loading frame. The cache is empty during hydration, so this never
@@ -97,5 +101,10 @@ export function useEvents(scope: EventsScope) {
 		events: events ?? [],
 		isLoading: !events && !current?.failed,
 		isError: !events && !!current?.failed,
+		/** After a failure: back to loading, and fetch again. */
+		retry: () => {
+			setState(null)
+			setAttempt((n) => n + 1)
+		},
 	}
 }

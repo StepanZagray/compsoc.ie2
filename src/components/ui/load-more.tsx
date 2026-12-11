@@ -1,23 +1,37 @@
 import { useEffect, useRef } from "react"
-import { Button } from "#/components/ui/button"
+import { cn } from "#/lib/utils"
 
 /**
  * Sentinel for progressively rendered lists: calls `onLoad` once the reader
  * scrolls within reach of it, so long lists start with a small DOM and grow
  * as they are read.
  *
- * It is also a real button, so the rest of the list stays reachable without
- * scrolling (keyboard, screen readers) and the prerendered HTML has a working
- * control. Give it a `key` that changes after every load: each mount creates a
- * fresh observer, whose initial callback covers the case where the sentinel is
- * still inside the margin after the new items render.
+ * It looks like a pager's prompt (`-- more (40 of 212) --`, as `more` and
+ * `less` print it) and is a real button, so the rest of the list stays
+ * reachable without scrolling (keyboard, screen readers). Give it a `key`
+ * that changes after every load: each mount creates a fresh observer, whose
+ * initial callback covers the case where the sentinel is still inside the
+ * margin after the new items render.
+ *
+ * `onLoad` is told whether the button had focus (pressed from the keyboard,
+ * or reached with Tab as it scrolled into reach): it is about to unmount, so
+ * the caller should then focus the first item it adds.
  */
 export function LoadMore({
-	label,
+	shown,
+	total,
+	noun = "events",
 	onLoad,
+	className,
 }: {
-	label: string
-	onLoad: () => void
+	/** Items on screen now. */
+	shown: number
+	/** Items in the whole list. */
+	total: number
+	/** What the items are, for the accessible name. */
+	noun?: string
+	onLoad: (focused: boolean) => void
+	className?: string
 }) {
 	const ref = useRef<HTMLButtonElement>(null)
 	const onLoadRef = useRef(onLoad)
@@ -34,25 +48,55 @@ export function LoadMore({
 			(entries) => {
 				if (entries.some((entry) => entry.isIntersecting)) {
 					observer.disconnect()
-					onLoadRef.current()
+					onLoadRef.current(document.activeElement === node)
 				}
 			},
-			// Start rendering well before the reader reaches the end.
-			{ rootMargin: "0px 0px 800px 0px" },
+			// Start rendering well before the reader reaches the end,
+			// measured against the window the list scrolls in when it
+			// scrolls inside one (a strip window), else the page.
+			{
+				root: scroller(node),
+				rootMargin: "0px 0px 800px 0px",
+			},
 		)
 		observer.observe(node)
 		return () => observer.disconnect()
 	}, [])
 
 	return (
-		<Button
+		<button
 			ref={ref}
-			variant="outline"
-			size="sm"
-			onClick={() => onLoadRef.current()}
-			className="self-center px-4"
+			type="button"
+			onClick={() =>
+				onLoadRef.current(
+					document.activeElement === ref.current ||
+						document.activeElement === document.body,
+				)
+			}
+			aria-label={`Show more ${noun} (${shown} of ${total} shown)`}
+			className={cn(
+				// `load-more`: the lab's hook (styles/lab.css).
+				"load-more flex min-h-11 w-full cursor-pointer items-center text-muted-foreground tabular-nums outline-none transition-colors hover:text-foreground focus-visible:text-foreground focus-visible:outline-2 focus-visible:outline-border-accent focus-visible:outline-offset-2",
+				className,
+			)}
 		>
-			{label}
-		</Button>
+			-- more ({shown} of {total}) --
+		</button>
 	)
+}
+
+/**
+ * The strip window the sentinel scrolls in, if it scrolls inside one.
+ * A root margin only grows the root's own box, so measuring against the
+ * viewport would never reach past the bottom of a scrolling window.
+ */
+function scroller(node: HTMLElement): HTMLElement | null {
+	const frame = node.closest<HTMLElement>(
+		"[data-strip-window]",
+	)
+	if (!frame) return null
+	const { overflowY } = getComputedStyle(frame)
+	return overflowY === "auto" || overflowY === "scroll"
+		? frame
+		: null
 }

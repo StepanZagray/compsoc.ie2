@@ -1,0 +1,967 @@
+/* bar: rules owned by this area. Imported at the end of ../styles.css. */
+
+/*
+ * The bar: islands inset from the screen by the desktop's gutter, in the
+ * windows' own glass (radius, 2px border, frost, shadow), thin and in small
+ * type. One line exactly as wide as a full-width window, the windows' gap
+ * between its islands; the taskbar fills the middle. It is a layer, not a
+ * window: it never takes the focus border.
+ *
+ *   desktop  [logo Home Events Account Committee Contact][taskbar ..........][time Join]
+ *   phones   one island at the bottom: [logo  ‹ about.md ›  Join]
+ *                                                 • ━ • •
+ *
+ * One radius, one gap, one border width, one accent, as the windows below.
+ * Inside an island everything is 2rem tall, 0.25rem in from its edge, with
+ * the small radius, concentric with the island's.
+ *
+ * The space it takes is reserved for the workspace: `--bar-top` and
+ * `--bar-bottom` on :root (read by styles/desktop.css), each the bar plus
+ * the gutter outside it.
+ *
+ * Motion, all of it from the grammar (times from components/desktop/timing):
+ *   windows pop in    the islands come up on the first load, before the
+ *                     first window (md3_decel, 380ms, 0/40/80ms apart);
+ *                     a window's taskbar dash pops in as it spawns
+ *                     (--popin-ms on the popin curve)
+ *   workspaces cut    in the frame that shows the new workspace the bar is
+ *                     already its: the filled pill on its name, the
+ *                     taskbar its windows, the island its width, the
+ *                     pager its title; nothing in the bar moves on a page
+ *                     change ([data-cut], navigation-menu.tsx)
+ *   focus moves       the taskbar's accent marker follows focus along the
+ *                     strip, and the island's width its labels
+ *                     (--strip-ms on --ease-strip)
+ */
+:root {
+	--bar-h: 2.75rem;
+	--bar-pad: 0.25rem;
+	--bar-inset: var(--gutter, 1rem);
+	--bar-top: calc(var(--bar-inset) + var(--bar-h));
+	--bar-bottom: 0px;
+	/* Material 3 decelerate / accelerate, as Hyprland rices quote them. */
+	--ease-decel: cubic-bezier(0.05, 0.7, 0.1, 1);
+	--ease-accel: cubic-bezier(0.3, 0, 0.8, 0.15);
+	/* A control under the pointer, inside an island, and while pressed: a
+	   shade of the text by day (a light gray cannot be told from the light
+	   glass), a tint of --muted by night. */
+	--bar-hover: color-mix(in oklch, var(--foreground) 7%, transparent);
+	--bar-press: color-mix(in oklch, var(--foreground) 13%, transparent);
+}
+.dark {
+	--bar-hover: color-mix(in oklch, var(--muted) 70%, transparent);
+	--bar-press: var(--muted);
+}
+@media (width < 48rem) {
+	:root {
+		--bar-h: 3.25rem;
+		--bar-top: 0px;
+		--bar-bottom: calc(
+			var(--bar-inset) +
+			var(--bar-h) +
+			env(safe-area-inset-bottom, 0px)
+		);
+	}
+}
+
+.bar {
+	position: fixed;
+	z-index: 1000;
+	top: var(--bar-inset);
+	inset-inline: var(--bar-inset);
+	display: grid;
+	grid-template-columns: auto minmax(0, 1fr) auto;
+	gap: var(--gap, 1rem);
+	height: var(--bar-h);
+	font-size: 0.875rem;
+	line-height: 1.25rem;
+	pointer-events: none;
+}
+
+/* An island: the windows' glass, cut to the bar's height. */
+.bar-island {
+	position: relative;
+	display: flex;
+	align-items: center;
+	gap: var(--bar-pad);
+	padding: var(--bar-pad);
+	border: 2px solid var(--border);
+	border-radius: var(--radius-lg);
+	/* The windows' glass (styles.css). */
+	background: var(--glass);
+	-webkit-backdrop-filter: blur(var(--blur));
+	backdrop-filter: blur(var(--blur));
+	box-shadow: 0 0.75rem 2rem -0.75rem var(--shadow);
+	pointer-events: auto;
+}
+.bar-left {
+	grid-column: 1;
+}
+.bar-tasks {
+	grid-column: 2;
+}
+.bar-right {
+	grid-column: 3;
+}
+
+/*
+ * Every control in an island: 2rem tall, the small radius, quiet until the
+ * pointer is on it (a tint of --muted), lit by the keyboard with the
+ * accent-border ring, a step darker while pressed.
+ */
+.bar-logo,
+.ws-pill,
+.task,
+.bar-theme {
+	position: relative;
+	display: flex;
+	flex: none;
+	align-items: center;
+	justify-content: center;
+	height: 2rem;
+	border-radius: var(--radius-sm);
+	color: var(--muted-foreground);
+	white-space: nowrap;
+	outline: none;
+	-webkit-tap-highlight-color: transparent;
+	transition:
+		color 300ms cubic-bezier(0.25, 0.1, 0.25, 1),
+		background-color 300ms cubic-bezier(0.25, 0.1, 0.25, 1);
+}
+@media (hover: hover) {
+	.bar-logo:hover,
+	a.ws-pill:hover,
+	.task:hover,
+	.bar-theme:hover {
+		background-color: var(--bar-hover);
+		color: var(--foreground);
+	}
+}
+.bar-logo:active,
+a.ws-pill:active,
+.task:active,
+.bar-theme:active {
+	background-color: var(--bar-press);
+	color: var(--foreground);
+	transition-duration: 0ms;
+}
+.bar-logo:focus-visible,
+a.ws-pill:focus-visible,
+.task:focus-visible,
+.bar-theme:focus-visible {
+	outline: 2px solid var(--border-accent);
+	outline-offset: 0;
+	color: var(--foreground);
+}
+
+/* The logo: the launcher's button, a square cell (on phones it also says
+   "menu"). */
+.bar-logo {
+	width: 2rem;
+	padding: 0;
+	cursor: pointer;
+}
+.bar-menu {
+	display: none;
+}
+.bar-logo .compsoc-logo {
+	width: 1.5rem;
+	height: 1.5rem;
+}
+.bar-logo[aria-expanded="true"] {
+	background-color: var(--bar-press);
+}
+
+/*
+ * The workspaces. A name has 1.25ch a side, so every name starts on a
+ * character cell and the pill's padding is the same at every length; the
+ * island's own step (--bar-pad) between names, so each is a cell of its
+ * own, as the logo is.
+ */
+.bar-ws {
+	position: relative;
+	isolation: isolate;
+}
+.ws-row {
+	display: flex;
+	align-items: center;
+	gap: var(--bar-pad);
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+.ws-pill {
+	padding-inline: 1.25ch;
+	font-weight: 500;
+}
+
+/*
+ * The filled pill: the name of the workspace on screen (`data-current`, set
+ * with the workspace, never from the address the router is still loading),
+ * the accent with the name in the background colour. It is on the new name
+ * in the frame that shows the new workspace, from the prerendered HTML on;
+ * pointer and press leave it as it is. A workspace that isn't pinned
+ * (Constitution) has its name at the end only while you're on it.
+ */
+.bar-ws a.ws-pill[data-current] {
+	background-color: var(--accent);
+	color: var(--background);
+}
+
+/*
+ * The taskbar, a step down the type scale from the workspaces (windows are
+ * within a workspace). Each title has 1.25ch a side and the island's step
+ * (--bar-pad) between titles, as between the workspaces. A title sits in
+ * the middle of the island, alone: what marks it sits on the island's inner
+ * bottom edge, part of its frame, never under the text. An open window has
+ * a dash there under its title (it pops in as the window spawns), the
+ * active one (the window whose border is lit) the accent line, as long as
+ * its title, which moves with it. A window not yet open is the muted grey,
+ * open ones the foreground.
+ */
+/* It hugs its labels, centred between the other islands: a width (set from
+   an unseen copy at its natural size) that moves when they change within a
+   workspace, on the strip's clock; a new workspace's width is simply there.
+   Too wide for its room, it stops at the room and the label is cut short. */
+.bar-tasks {
+	justify-self: center;
+	width: var(--tasks-w, auto);
+	max-width: 100%;
+	min-width: 0;
+	overflow: clip;
+	font-size: 0.75rem;
+	line-height: 1rem;
+	transition: width var(--strip-ms, 450ms) var(--ease-strip, ease);
+}
+.bar-tasks[data-snap] {
+	transition: none;
+}
+/* One workspace's taskbar (and an unseen copy of it, for its width). */
+.task-body {
+	position: relative;
+	display: flex;
+	flex: 1;
+	align-items: center;
+	align-self: stretch;
+	min-width: 0;
+}
+/* On larger screens, while the island's width moves, what it shows keeps
+   its width to come (`--body-w`, set with the island's), centred, the
+   island's edges clipping it: it never squeezes its titles mid-move. */
+@media (width >= 48rem) {
+	.bar-tasks {
+		justify-content: center;
+	}
+	.bar-tasks > .task-body:not([data-measure]) {
+		min-width: var(--body-w, 0);
+		max-width: var(--body-w, none);
+	}
+}
+.task-body[data-measure] {
+	position: absolute;
+	top: 0;
+	left: 0;
+	width: max-content;
+	visibility: hidden;
+	pointer-events: none;
+}
+/* Unseen: nothing in it fades or grows (its colours would run on every
+   focus change for nobody). */
+.task-body[data-measure] *,
+.task-body[data-measure] ::after {
+	transition: none;
+}
+.task-row {
+	display: flex;
+	align-items: center;
+	min-width: 0;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+.task-row > li {
+	min-width: 0;
+}
+@media (width >= 48rem) {
+	.task-body:not([data-compact]) .task-row {
+		gap: var(--bar-pad);
+	}
+}
+/* A lone title too long for the room is cut short, never dropped. */
+.task {
+	flex: 0 1 auto;
+	min-width: 0;
+	padding-inline: 1.25ch;
+}
+/* Short of room, the padding narrows first (`--squeeze`, set with the
+   width; never in the unseen copy, which measures the natural size). */
+.task-body:not([data-measure]) .task {
+	padding-inline: calc(1.25ch - var(--squeeze, 0) * 0.75ch);
+}
+.task-title {
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+.task[data-state="open"] {
+	color: var(--foreground);
+}
+.task[data-active] {
+	color: var(--foreground-light);
+}
+/* The open window's dash, on the island's inner bottom edge (the task is
+   the island's content height; --bar-pad below it is the island's
+   padding, inside its clip). */
+.task::after {
+	content: "";
+	position: absolute;
+	bottom: calc(-1 * var(--bar-pad));
+	left: 50%;
+	width: 0.75rem;
+	height: 2px;
+	margin-left: -0.375rem;
+	border-radius: 1px;
+	background: var(--muted-foreground);
+	scale: 0 1;
+}
+/* It pops in as its window spawns; a window that is not open after all
+   (a lead column that does not fit this screen) loses it at once. */
+.task[data-state="open"]::after {
+	scale: 1 1;
+	transition: scale var(--popin-ms, 420ms) var(--ease-popin);
+}
+/* Under the focused one, the marker instead. */
+.task-body[data-mark] .task[data-active]::after {
+	visibility: hidden;
+}
+/* The active window's marker: one accent line that moves, on the island's
+   inner bottom edge, as the dashes. */
+.task-mark {
+	position: absolute;
+	bottom: calc(-1 * var(--bar-pad));
+	left: 0;
+	width: 1px;
+	height: 2px;
+	background: var(--accent);
+	transform-origin: 0 50%;
+	translate: var(--mark-x, 0) 0;
+	scale: var(--mark-w, 0) 1;
+	visibility: hidden;
+	pointer-events: none;
+	transition:
+		translate var(--strip-ms, 450ms) var(--ease-strip, ease),
+		scale var(--strip-ms, 450ms) var(--ease-strip, ease);
+}
+.task-body[data-mark] .task-mark {
+	visibility: visible;
+}
+.task-body[data-snap] .task-mark {
+	transition: none;
+}
+/* A workspace with no windows: where you are, as its prompts say it. */
+.task-cwd {
+	overflow: hidden;
+	padding-inline: 1.25ch;
+	color: var(--accent);
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+/* With dots, the focused window's title after them, always: short of room
+   it is cut short (an ellipsis), but a mark never stands alone. */
+.task-label {
+	flex: 0 1 auto;
+	min-width: 4ch;
+	overflow: hidden;
+	padding-inline: 1ch 1.25ch;
+	color: var(--foreground-light);
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+.task-body:not([data-measure]) .task-label {
+	padding-inline: calc(1ch - var(--squeeze, 0) * 0.75ch)
+		calc(1.25ch - var(--squeeze, 0) * 0.75ch);
+}
+/* The phones' pager (below); never on larger screens. */
+.task-pager {
+	display: none;
+}
+
+/*
+ * Dots, where the titles don't fit (`data-compact`, measured; and on phones
+ * without JS, by the media query below): each window a ring, filled once it
+ * is open (the fill pops in as it spawns), the focused one the elongated
+ * accent pill over its dot. The same rules twice, once per trigger.
+ */
+.task-body[data-compact] {
+	/* A width rather than a flex basis: the row's own size is its items'. */
+	/* Short of room, the dots close up first (to 1.25rem each); the label
+	   keeps its whole title until they have, and only then is cut short. */
+	& .task-row {
+		min-width: calc(var(--dots, 0) * 1.25rem);
+	}
+	& .task-row > li {
+		width: 1.75rem;
+		min-width: 1.25rem;
+	}
+	& .task-label {
+		flex-shrink: 0;
+		max-width: calc(100% - var(--dots, 0) * 1.25rem);
+	}
+	& .task {
+		width: 100%;
+		padding: 0;
+	}
+	& .task-title {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+		clip-path: inset(50%);
+		white-space: nowrap;
+	}
+	& .task::before,
+	& .task::after {
+		content: "";
+		position: absolute;
+		inset: auto;
+		top: 50%;
+		left: 50%;
+		width: 0.5rem;
+		height: 0.5rem;
+		margin: -0.25rem 0 0 -0.25rem;
+		border-radius: 999px;
+	}
+	/* The ring, and its fill. */
+	& .task::before {
+		border: 2px solid var(--muted-foreground);
+	}
+	& .task::after {
+		background: var(--muted-foreground);
+		scale: 0;
+	}
+	& .task[data-state="open"]::after {
+		scale: 1;
+	}
+	& .task-mark {
+		top: 50%;
+		bottom: auto;
+		width: 1.25rem;
+		height: 0.5rem;
+		margin: -0.25rem 0 0 -0.625rem;
+		border-radius: 999px;
+		scale: 1;
+		transform-origin: 50% 50%;
+	}
+}
+@media (width < 48rem) {
+	.bar .task-body {
+		& .task-row > li {
+			flex: 0 0 2.75rem;
+		}
+		& .task {
+			width: 100%;
+			height: 2.75rem;
+			padding: 0;
+		}
+		& .task-title {
+			position: absolute;
+			width: 1px;
+			height: 1px;
+			overflow: hidden;
+			clip-path: inset(50%);
+			white-space: nowrap;
+		}
+		& .task::before,
+		& .task::after {
+			content: "";
+			position: absolute;
+			inset: auto;
+			top: 50%;
+			left: 50%;
+			width: 0.5rem;
+			height: 0.5rem;
+			margin: -0.25rem 0 0 -0.25rem;
+			border-radius: 999px;
+		}
+		& .task::before {
+			border: 2px solid var(--muted-foreground);
+		}
+		& .task::after {
+			background: var(--muted-foreground);
+			scale: 0;
+		}
+		& .task[data-state="open"]::after {
+			scale: 1;
+		}
+	}
+}
+@media (hover: hover) {
+	.task-body[data-compact] .task:hover::before {
+		border-color: var(--foreground);
+	}
+	.task-body[data-compact] .task[data-state="open"]:hover::after {
+		background: var(--foreground);
+	}
+}
+/* Without JS every window is in the page, so every entry is lit. */
+@media (scripting: none) {
+	.bar .task[data-state="pending"] {
+		color: var(--foreground);
+	}
+	.bar .task[data-state="pending"]::after {
+		scale: 1 1;
+	}
+}
+
+/*
+ * The theme switch: the word for the theme it switches to, quiet as a
+ * workspace's name; only the right word is shown, from first paint
+ * (navigation-menu.tsx). Without JS it could not switch, so it isn't there.
+ */
+.bar-theme {
+	padding-inline: 1.25ch;
+	font-weight: 500;
+	cursor: pointer;
+}
+:root:not(.dark) .bar-theme [data-to="light"],
+.dark .bar-theme [data-to="dark"] {
+	display: none;
+}
+@media (scripting: none) {
+	.bar-theme {
+		display: none;
+	}
+}
+
+/* The time in Galway: its place kept from the first paint. */
+.bar-clock {
+	display: flex;
+	align-items: center;
+	justify-content: flex-end;
+	min-width: 18ch;
+	height: 2rem;
+	margin: 0;
+	padding-inline: 1ch;
+	color: var(--muted-foreground);
+	font-size: 0.75rem;
+	font-variant-numeric: tabular-nums;
+	white-space: nowrap;
+}
+.bar-clock-time {
+	color: var(--foreground);
+	font-weight: 600;
+}
+/*
+ * Targets, with the top bar: a control is 2rem tall to the eye, and takes
+ * the island's whole height to the pointer, and half of the space to the
+ * control beside it (all of it to the island's edge), so nowhere in an
+ * island is dead between two controls. The extra is a transparent border
+ * outside what is drawn (the background stays in the padding box; the
+ * keyboard's ring is drawn inside it).
+ */
+@media (width >= 48rem) {
+	.bar {
+		--hit-out: calc(var(--bar-pad) + 2px);
+		--hit-in: calc(var(--bar-pad) / 2);
+	}
+	.bar-logo,
+	a.ws-pill,
+	.bar-theme {
+		height: calc(2rem + 2 * var(--hit-out));
+		margin: calc(-1 * var(--hit-out)) calc(-1 * var(--hit-in));
+		border: solid transparent;
+		border-width: var(--hit-out) var(--hit-in);
+		border-radius:
+			calc(var(--radius-sm) + var(--hit-in)) /
+			calc(var(--radius-sm) + var(--hit-out));
+		background-clip: padding-box;
+	}
+	.bar-logo:focus-visible,
+	a.ws-pill:focus-visible,
+	.task:focus-visible,
+	.bar-theme:focus-visible {
+		outline: none;
+		box-shadow: inset 0 0 0 2px var(--border-accent);
+	}
+	/* To the island's edge: the first and the last control of each. */
+	.bar-logo,
+	.bar-theme {
+		margin-inline-start: calc(-1 * var(--hit-out));
+		border-inline-start-width: var(--hit-out);
+		border-start-start-radius: calc(var(--radius-sm) + var(--hit-out));
+		border-end-start-radius: calc(var(--radius-sm) + var(--hit-out));
+	}
+	.bar-logo {
+		width: calc(2rem + var(--hit-out) + var(--hit-in));
+	}
+	.ws-row > li:last-child > a.ws-pill {
+		margin-inline-end: calc(-1 * var(--hit-out));
+		border-inline-end-width: var(--hit-out);
+		border-start-end-radius: calc(var(--radius-sm) + var(--hit-out));
+		border-end-end-radius: calc(var(--radius-sm) + var(--hit-out));
+	}
+	.bar .bar-join {
+		height: calc(2rem + 2 * var(--hit-out));
+		margin: calc(-1 * var(--hit-out));
+		border: var(--hit-out) solid transparent;
+		border-radius: calc(var(--radius-sm) + var(--hit-out));
+		background-clip: padding-box;
+	}
+	.bar .bar-join:focus-visible {
+		outline-offset: calc(2px - var(--hit-out));
+	}
+	.bar-tasks .task {
+		height: calc(2rem + 2 * var(--hit-out));
+		margin-block: calc(-1 * var(--hit-out));
+		border-block: var(--hit-out) solid transparent;
+		border-radius: var(--radius-sm) / calc(var(--radius-sm) + var(--hit-out));
+		background-clip: padding-box;
+	}
+	.task-body:not([data-compact]) .task {
+		margin-inline: calc(-1 * var(--hit-in));
+		border-inline: var(--hit-in) solid transparent;
+		border-radius:
+			calc(var(--radius-sm) + var(--hit-in)) /
+			calc(var(--radius-sm) + var(--hit-out));
+	}
+	/* The taskbar clips: it lets the targets reach its border. */
+	.bar-tasks {
+		overflow-clip-margin: 2px;
+	}
+}
+/* Under a finger the logo is 2.75rem wide, dots a full 2.75rem apart (they
+   still close up, to 1.25rem, before the label is cut short), and a short
+   title (map) a finger's width too. */
+@media (width >= 48rem) and (pointer: coarse) {
+	.bar-logo {
+		width: calc(2.75rem + var(--hit-in));
+	}
+	.task-body[data-compact] .task-row > li {
+		width: 2.75rem;
+	}
+	.task-body:not([data-compact]) .task {
+		min-width: 2.75rem;
+		justify-content: center;
+	}
+}
+/* Without JS a phone's row of dots cannot scroll into view by itself: the
+   dots give a little so the last one is whole beside Join. */
+@media (width < 48rem) and (scripting: none) {
+	.bar .task-body .task-row > li {
+		flex: 0 1 2.75rem;
+		min-width: 2.25rem;
+	}
+}
+@media (scripting: none) {
+	.bar-clock {
+		display: none;
+	}
+}
+@media (width < 64rem) {
+	.bar-clock {
+		display: none;
+	}
+}
+
+/*
+ * The first load: the islands come down from above the screen (Hyprland's
+ * layer slide, md3_decel), left to right, before the first window pops in.
+ * From the prerendered HTML; never again after that.
+ */
+@media (prefers-reduced-motion: no-preference) {
+	.bar[data-boot] .bar-island {
+		animation: bar-drop 380ms var(--ease-decel) backwards;
+	}
+	.bar[data-boot] .bar-tasks {
+		animation-delay: 40ms;
+	}
+	.bar[data-boot] .bar-right {
+		animation-delay: 80ms;
+	}
+}
+@keyframes bar-drop {
+	from {
+		translate: 0 calc(-100% - var(--bar-inset) - 1rem);
+	}
+}
+@keyframes bar-rise {
+	from {
+		translate: 0 calc(100% + var(--bar-inset) + 1rem);
+	}
+}
+
+/*
+ * Phones: one island, at the bottom, where the thumb is: the logo with the
+ * word "menu" (the launcher: the workspaces live in there), a pager for this
+ * workspace's windows (its title opens the menu too), Join. Every target is
+ * at least 2.75rem square.
+ */
+@media (width < 48rem) {
+	.bar {
+		top: auto;
+		bottom: calc(var(--bar-inset) + env(safe-area-inset-bottom, 0px));
+		grid-template-columns: auto minmax(0, 1fr) auto;
+		/* The controls (2.75rem, a finger's) are taller than the island's
+		   content box: the row is centred on it, so they reach into the
+		   padding evenly and sit on the island's middle line. */
+		align-content: center;
+		align-items: center;
+		gap: var(--bar-pad);
+		padding: var(--bar-pad);
+		border: 2px solid var(--border);
+		border-radius: var(--radius-lg);
+		background: var(--glass);
+		-webkit-backdrop-filter: blur(var(--blur));
+		backdrop-filter: blur(var(--blur));
+		box-shadow: 0 0.75rem 2rem -0.75rem var(--shadow);
+		pointer-events: auto;
+	}
+	.bar-left,
+	.bar-right {
+		display: contents;
+	}
+	.bar-ws {
+		display: none;
+	}
+	.bar-logo {
+		grid-column: 1;
+		gap: 0.375rem;
+		width: auto;
+		min-width: 2.75rem;
+		height: 2.75rem;
+		padding-inline: 0.5rem 0.75rem;
+		color: var(--foreground);
+	}
+	.bar-logo .compsoc-logo {
+		width: 1.5rem;
+		height: 1.5rem;
+	}
+	.bar-menu {
+		display: inline;
+		font-weight: 500;
+	}
+	.bar-tasks {
+		grid-column: 2;
+		justify-self: stretch;
+		width: auto;
+		max-width: none;
+		padding: 0;
+		border: 0;
+		background: none;
+		-webkit-backdrop-filter: none;
+		backdrop-filter: none;
+		box-shadow: none;
+		transition: none;
+	}
+	.task-body {
+		justify-content: center;
+	}
+	.task-row {
+		justify-content: safe center;
+		overflow-x: auto;
+		scrollbar-width: none;
+	}
+	.task-mark,
+	.task-label {
+		display: none;
+	}
+	/*
+	 * The pager: the focused window's title over a dot per window (the
+	 * focused one the accent pill, open ones lit), between previous and next,
+	 * each a 2.75rem target. Without JS the row of dots stays instead (each
+	 * 2.75rem; it scrolls when they don't fit), as nothing would move the
+	 * pager.
+	 */
+	@media (scripting: enabled) {
+		.task-row {
+			display: none;
+		}
+		.task-pager {
+			display: grid;
+			flex: 1;
+			grid-template-columns: 2.75rem minmax(0, 1fr) 2.75rem;
+			align-items: center;
+			min-width: 0;
+		}
+	}
+	.task-step {
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		width: 2.75rem;
+		height: 2.75rem;
+		border-radius: var(--radius-sm);
+		color: var(--foreground);
+		font-size: 1.25rem;
+		line-height: 1;
+		outline: none;
+		-webkit-tap-highlight-color: transparent;
+		transition: background-color 300ms cubic-bezier(0.25, 0.1, 0.25, 1);
+	}
+	a.task-step:active {
+		background-color: var(--bar-press);
+		transition-duration: 0ms;
+	}
+	/* Inside its box: the pager is as tall as the island's content. */
+	a.task-step:focus-visible {
+		outline: 2px solid var(--border-accent);
+		outline-offset: -2px;
+	}
+	.task-step[data-off] {
+		color: var(--muted-foreground);
+		opacity: 0.35;
+	}
+	/* A workspace with one window: no steps, the title across the pager
+	   (still centred where it was, so a switch doesn't move it). */
+	.task-pager[data-single] {
+		grid-template-columns: minmax(0, 1fr);
+		& .task-step {
+			display: none;
+		}
+	}
+	/* The title and its dots: a button that opens the menu. The title alone
+	   is in the middle of the island; the dots sit at its bottom edge, as
+	   the taskbar's marker does on larger screens, so they never push it up. */
+	.task-now {
+		position: relative;
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		justify-content: center;
+		min-width: 0;
+		height: 2.75rem;
+		margin: 0;
+		padding: 0 0.25rem;
+		border: 0;
+		border-radius: var(--radius-sm);
+		background: none;
+		color: inherit;
+		font: inherit;
+		outline: none;
+		-webkit-tap-highlight-color: transparent;
+		transition: background-color 300ms cubic-bezier(0.25, 0.1, 0.25, 1);
+	}
+	button.task-now {
+		cursor: pointer;
+	}
+	button.task-now:active {
+		background-color: var(--bar-press);
+		transition-duration: 0ms;
+	}
+	button.task-now:focus-visible {
+		outline: 2px solid var(--border-accent);
+		outline-offset: -2px;
+	}
+	.task-now-title {
+		max-width: 100%;
+		overflow: hidden;
+		color: var(--foreground);
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+	.task-dots {
+		position: absolute;
+		bottom: 0;
+		left: 50%;
+		display: flex;
+		align-items: center;
+		gap: 0.25rem;
+		translate: -50% 0;
+		& > span {
+			width: 0.3125rem;
+			height: 0.3125rem;
+			border-radius: 999px;
+			background: color-mix(in oklch, var(--muted-foreground) 40%, transparent);
+			transition:
+				width var(--strip-ms, 450ms) var(--ease-strip, ease),
+				background-color var(--strip-ms, 450ms) var(--ease-strip, ease);
+		}
+		& > [data-state="open"] {
+			background: var(--muted-foreground);
+		}
+		& > [data-current] {
+			width: 0.875rem;
+			background: var(--accent);
+		}
+	}
+	.task-cwd {
+		padding: 0;
+	}
+	/* No room for the theme's word beside the window's name: on a phone the
+	   switch is in the menu (the launcher's `theme` command). */
+	.bar-theme {
+		display: none;
+	}
+	.bar-join {
+		grid-column: 3;
+		height: 2.75rem;
+		padding-inline: 2ch;
+	}
+	@media (prefers-reduced-motion: no-preference) {
+		.bar[data-boot] {
+			animation: bar-rise 380ms var(--ease-decel) backwards;
+		}
+		.bar[data-boot] .bar-island {
+			animation: none;
+		}
+	}
+}
+
+@media print {
+	.bar {
+		display: none;
+	}
+}
+
+/* Reduced motion: everything is simply where it is; nothing slides, grows or
+   pops. */
+@media (prefers-reduced-motion: reduce) {
+	.bar .bar-tasks,
+	.bar .task-mark,
+	.bar .task::after,
+	.bar .task-dots > span {
+		transition: none;
+	}
+}
+
+/* A workspace change, until the frame that shows it has been painted: the
+   islands are the new workspace's at once (a hover's fade, the marker's
+   slide, the width's move, a dash's pop-in all stand down). */
+.bar[data-cut] .bar-island,
+.bar[data-cut] .bar-island *,
+.bar[data-cut] .bar-island ::before,
+.bar[data-cut] .bar-island ::after {
+	transition: none;
+}
+/* A launcher row opened the new page: the launcher is cut in this same
+   frame, so its button is not left lit for the frame its state takes. */
+.bar[data-cut] .bar-logo[aria-expanded="true"] {
+	background-color: transparent;
+}
+
+/*
+ * Tablets (48rem to 60rem): six workspace names leave the window list
+ * little room, so the names sit closer and the list is its dots alone (the
+ * active window's title is its window's own prompt line).
+ */
+@media (48rem <= width < 60rem) {
+	.bar .ws-pill {
+		padding-inline: 0.75ch;
+	}
+	.bar .ws-row {
+		gap: 0;
+	}
+	/* No space between the names to share out. */
+	.bar .ws-row > li:not(:last-child) > .ws-pill {
+		margin-inline: 0;
+		border-inline-width: 0;
+		border-radius: var(--radius-sm) / calc(var(--radius-sm) + var(--hit-out));
+	}
+	.bar .ws-row > li:last-child > .ws-pill {
+		margin-inline-start: 0;
+		border-inline-start-width: 0;
+	}
+	.bar .task-body[data-compact] .task-label {
+		display: none;
+	}
+}

@@ -1,0 +1,399 @@
+/* hero: the home workspace's fastfetch window. Imported at the end of ../styles.css. */
+
+/*
+ * The fastfetch window is the whole screen, and its printout is a real
+ * fetch's: the pixel logo, `compsoc@galway` and its rule, the society's
+ * name, a few `key  value` stats, the colour blocks; then the buttons. It is
+ * fitted to the window, the way a rice screenshot sets the terminal's font
+ * for the fetch.
+ *
+ * The window is the size container (`fetch`, keeping the desktop's `window`
+ * name) and everything is sized from it, the typed command's line included:
+ *
+ *   --f        the text's size, prompts included; --line its line (1.75).
+ *              At most 2px over the text of the windows beside it (one
+ *              terminal font per screen: 16px on a short laptop screen, 18px
+ *              from 41.75rem tall, 19px from 54rem, 20px from 56rem;
+ *              styles/home.css has their sizes).
+ *   --name     the society's name's size
+ *   --ph       an art pixel's height in whole pixels; --pw its width (1.2 of
+ *              it: a terminal cell is 0.6 x 1, a half block 0.6 x 0.5)
+ *   --room     the window's height less the two prompt lines and their gaps
+ *              (3.94 lines of text and 1rem): what the printout has
+ *   --lines    the info's height in text sizes, the name and the buttons
+ *              (3rem) apart: the user and its rule, the stats (--rows of
+ *              them, from the TSX), the colour blocks, the gaps between
+ *
+ * Four layouts, by the window's shape:
+ *
+ *   top (upright)     fastfetch's logo on top: the logo, as large as the
+ *                     width and the height left over the info allow, and
+ *                     the info under it. On a phone "University of Galway's"
+ *                     steps down to an eyebrow so "Computer Society" fills
+ *                     the width.
+ *   header (phone,    a phone's window too short for the logo on top at
+ *     shorter)        a size worth it (the browser's bars showing): the
+ *                     logo, as large as the height left allows, with the
+ *                     user and its rule beside it; the name and the rest
+ *                     under both.
+ *   beside (short)    an upright window too short for even that (a short
+ *                     phone, or a window 30rem wide and more): a small
+ *                     logo beside the user and the name; the rest under
+ *                     both.
+ *   side (landscape)  the logo left, up to 0.8 of the height, the info
+ *                     beside it centred on it, the pair centred in the
+ *                     window with the prompt back at the window's foot. A
+ *                     window too short for the stats (a phone on its side)
+ *                     prints the name and the buttons only.
+ *
+ * Without JS the windows are stacked in the page's flow, and this one keeps
+ * the height it has on the desktop (the screen under the bar), so it is laid
+ * out the same and the page starts with all of it. In print it is only a
+ * width container: the layout is `top`.
+ */
+@media screen and (scripting: enabled) {
+	.fetch-window {
+		container: fetch window / size;
+	}
+}
+@media screen and (scripting: none) {
+	.fetch-window {
+		container: fetch window / size;
+		height: calc(
+			100svh -
+			var(--bar-top, 4rem) -
+			var(--bar-bottom, 0px) -
+			2 *
+			var(--gutter)
+		);
+	}
+}
+@media print {
+	.fetch-window {
+		container: fetch window / inline-size;
+	}
+}
+.fetch-window > * {
+	--cap: 1.125rem;
+}
+@container window (height < 41.75rem) {
+	.fetch-window > * {
+		--cap: 1rem;
+	}
+}
+@container window (height >= 54rem) {
+	.fetch-window > * {
+		--cap: 1.1875rem;
+	}
+}
+@container window (height >= 56rem) {
+	.fetch-window > * {
+		--cap: 1.25rem;
+	}
+}
+
+/*
+ * Top, on a phone: the text 14 to 16px by the width, "Computer Society" as
+ * large as fits it (16 cells, 0.59em each with the tight tracking: 9.5em),
+ * the eyebrow over it at the text's size (22 cells untracked: 13.6em).
+ */
+.fetch-window > * {
+	--f: clamp(0.875rem, 100cqw / 23, min(1rem, var(--cap)));
+	--line: calc(1.75 * var(--f));
+	--name: min(3 * var(--f), 100cqw / 9.5);
+	--eyebrow: min(var(--f), 100cqw / 13.6);
+	--room: calc(100cqh - 1rem - 3.94 * var(--f));
+	--lines: calc(9.75 + 1.75 * var(--rows, 4));
+	--name-block: calc(1.1 * (var(--eyebrow) + var(--name)) + 0.25rem);
+	--info: calc(var(--lines) * var(--f) + var(--name-block) + 3rem);
+	/* 12px off the width: `--pw` rounds up by at most half a pixel a column. */
+	--ph: max(
+		3px,
+		round(
+			down,
+			min((100cqw - 12px) / 28.8, (var(--room) - var(--info) - var(--f)) / 34),
+			1px
+		)
+	);
+	--pw: round(nearest, var(--ph) * 1.2, 1px);
+}
+
+/* The typed command and the returning prompt: the text's size and line. */
+.fetch-window > .window-prompt,
+.fetch-back {
+	font-size: var(--f);
+	line-height: var(--line);
+}
+
+.fetch {
+	flex: 1 1 0;
+	min-height: 0;
+	display: flex;
+	flex-direction: column;
+	/* The printout starts on the line under the command, a quarter apart. */
+	padding-top: calc(0.25 * var(--line));
+	font-size: var(--f);
+	line-height: var(--line);
+}
+@media print {
+	.fetch {
+		flex: none;
+	}
+}
+.fetch-grid {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	justify-items: start;
+	row-gap: var(--f);
+}
+.fetch-info {
+	display: grid;
+	justify-items: start;
+	min-width: 0;
+}
+.fetch-logo {
+	width: calc(var(--logo-cols) * var(--pw));
+	height: calc(var(--logo-rows) * 2 * var(--ph));
+}
+/* Height left over stays under the prompt, like scrollback not yet filled. */
+.fetch-back {
+	margin-top: 1rem;
+}
+
+/* The society's name, on two lines that never wrap. */
+.fetch-name {
+	margin-top: calc(0.75 * var(--f));
+	font-weight: 700;
+	letter-spacing: -0.025em;
+	white-space: nowrap;
+}
+.fetch-name > span {
+	display: block;
+}
+.fetch-name-of {
+	margin-bottom: 0.25rem;
+	color: var(--muted-foreground);
+	font-size: var(--eyebrow);
+	font-weight: 500;
+	letter-spacing: 0;
+	line-height: 1.1;
+}
+.fetch-name-what {
+	font-size: var(--name);
+	line-height: 1.1;
+}
+
+/*
+ * The stats: a fetch's `key  value` rows, a line each, no gaps between. What
+ * comes after a value's `·` is dropped where the window is a phone's width.
+ */
+.fetch-kv {
+	max-width: 100%;
+	margin-top: calc(1.25 * var(--f));
+	row-gap: 0;
+}
+.fetch-more {
+	display: none;
+}
+
+/* fastfetch's colour blocks: three cells a colour, two rows, no gaps. */
+.fetch-palette {
+	margin-top: calc(1.25 * var(--f));
+}
+.fetch-block {
+	width: 3ch;
+	height: calc(0.875 * var(--f));
+}
+
+.fetch-actions {
+	display: flex;
+	align-items: center;
+	gap: 0.5rem;
+	margin-top: calc(1.25 * var(--f));
+}
+
+/*
+ * Top, from a tablet's width: the text at the screen's size, the name's two
+ * lines one display size (22 cells with the tight tracking: 13.05em).
+ */
+@container fetch (width >= 30rem) {
+	.fetch-window > * {
+		--f: clamp(0.6875rem, 100cqw / 35, var(--cap));
+		--name: min(4 * var(--f), 100cqw / 13.1);
+		--name-block: calc(2.2 * var(--name));
+	}
+	.fetch-name-of,
+	.fetch-name-what {
+		margin: 0;
+		color: inherit;
+		font-size: var(--name);
+		font-weight: inherit;
+		letter-spacing: inherit;
+	}
+	.fetch-more {
+		display: inline;
+	}
+}
+
+/*
+ * Beside: an upright window too short for a logo on top worth the name. Three
+ * pixels a half block, the user and the name in the column beside it.
+ */
+@container fetch (
+	(height < 37rem) or ((height < 40.5rem) and (width >= 30rem))
+) and ((width < 40rem) or (aspect-ratio < 1 / 1)) {
+	.fetch-window > * {
+		--ph: 3px;
+		--pw: 4px;
+		--beside: calc(100cqw - 24 * var(--pw) - var(--f));
+		--name: min(2.4 * var(--f), var(--beside) / 9.5);
+		--eyebrow: min(var(--f), var(--beside) / 13.6);
+	}
+	.fetch-grid {
+		grid-template-columns: auto minmax(0, 1fr);
+		grid-template-rows: auto auto auto 1fr auto auto auto;
+		column-gap: 1em;
+		row-gap: 0;
+	}
+	.fetch-info {
+		display: contents;
+	}
+	.fetch-logo {
+		grid-row: 1 / 5;
+	}
+	.fetch-title,
+	.fetch-rule,
+	.fetch-name {
+		grid-column: 2;
+	}
+	.fetch-name {
+		margin-top: calc(0.25 * var(--f));
+	}
+	.fetch-name-of {
+		margin-bottom: 0.25rem;
+		color: var(--muted-foreground);
+		font-size: var(--eyebrow);
+		font-weight: 500;
+		letter-spacing: 0;
+	}
+	.fetch-kv,
+	.fetch-palette,
+	.fetch-actions {
+		grid-column: 1 / -1;
+	}
+}
+
+/*
+ * Header: a phone's window between the two (a phone with the browser's bars
+ * showing): too short for the logo on top at a size worth it, tall enough
+ * for more than the beside layout's three pixels. The logo with only the
+ * user and its rule beside it, as fastfetch prints them; the name and the
+ * rest under both, the full width. The logo takes the height the rest
+ * leaves (the top layout's, less the two lines now beside it), at most the
+ * width the user leaves (14 cells and the gap).
+ *
+ * The band is the window's shape: from 0.68 (narrower, the rest needs the
+ * height the logo would take) to 0.53 (taller, the top layout's logo is as
+ * large as this one's), so it holds from a 360px phone to a 480px one.
+ */
+@container fetch (width < 30rem) and (height >= 30rem) and (
+	aspect-ratio > 53 / 100
+) and (aspect-ratio <= 68 / 100) {
+	.fetch-window > * {
+		--name: min(3 * var(--f), 100cqw / 9.5);
+		--eyebrow: min(var(--f), 100cqw / 13.6);
+		--ph: max(
+			3px,
+			round(
+				down,
+				min(
+					(100cqw - 12px - 9.4 * var(--f)) /
+					28.8,
+					(var(--room) - var(--info) + 2.5 * var(--f)) /
+					34
+				),
+				1px
+			)
+		);
+		--pw: round(nearest, var(--ph) * 1.2, 1px);
+	}
+	.fetch-grid {
+		grid-template-columns: auto minmax(0, 1fr);
+		grid-template-rows: auto auto 1fr auto auto auto auto;
+		column-gap: 1em;
+		row-gap: 0;
+	}
+	.fetch-info {
+		display: contents;
+	}
+	.fetch-logo {
+		grid-row: 1 / 4;
+	}
+	.fetch-title,
+	.fetch-rule {
+		grid-column: 2;
+	}
+	.fetch-name {
+		grid-column: 1 / -1;
+		margin-top: var(--f);
+	}
+	.fetch-kv,
+	.fetch-palette,
+	.fetch-actions {
+		grid-column: 1 / -1;
+	}
+}
+
+/*
+ * Side: the height sets the text (so the info fits with the name at three
+ * times it) and the logo (0.8 of the room, at most 0.36 of the width); the
+ * width left beside the logo sets the name (at most 4 of the text, and never
+ * taller with the rest of the info than the room).
+ */
+@container fetch (aspect-ratio >= 1 / 1) and (width >= 40rem) {
+	.fetch-window > * {
+		--f: clamp(0.6875rem, (100cqh - 4rem) / (10.54 + var(--lines)), var(--cap));
+		--ph: max(
+			3px,
+			round(down, min(var(--room) * 0.8 / 34, (36cqw - 12px) / 28.8), 1px)
+		);
+		--name: min(
+			4 *
+			var(--f),
+			(100cqw - 24 * var(--pw) - 3.5 * var(--f)) /
+			14,
+			(var(--room) - var(--lines) * var(--f) - 3rem) /
+			2.2
+		);
+	}
+	.fetch-grid {
+		flex: 1 1 auto;
+		grid-template-columns: auto auto;
+		justify-content: center;
+		align-content: center;
+		align-items: center;
+		column-gap: 3.5em;
+		row-gap: 0;
+	}
+	.fetch-back {
+		margin-top: 0;
+	}
+}
+/* Side, too short for the stats: the name and the buttons. */
+@container fetch (aspect-ratio >= 1 / 1) and (width >= 40rem) and (
+	height < 24rem
+) {
+	.fetch-window > * {
+		--lines: 5.5;
+	}
+	.fetch-kv,
+	.fetch-palette {
+		display: none;
+	}
+}
+
+/* By day the logo's screen is white, as the bar's logo has it: the text
+   colour there would put a dark prompt on a dark screen. */
+:root:not(.dark) .fetch-logo .fill-foreground {
+	fill: var(--card);
+}
