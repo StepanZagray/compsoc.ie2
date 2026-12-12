@@ -31,14 +31,14 @@ const AboutSection = () => (
 	<Pane id="about" command="cat about.md">
 		<Output>
 			<Heading id="about-title">Who we are</Heading>
-			<p className="max-w-[68ch] text-muted-foreground">
+			<p className="max-w-[68ch] text-prose">
 				CompSoc is University of Galway's Computer and
 				Networking Society, and the oldest computer society
 				in Ireland. It was formally established in 1977,
 				when the university was still UCG, though plenty of
 				alumni will tell you it started earlier.
 			</p>
-			<p className="max-w-[68ch] text-muted-foreground">
+			<p className="max-w-[68ch] text-prose">
 				Most weeks of term there's a hack night; through the
 				year, talks, workshops, game jams, trips and an
 				annual Capture the Flag intervarsity. It also runs
@@ -64,7 +64,7 @@ const AboutSection = () => (
 			</ul>
 
 			<Heading>Who runs it</Heading>
-			<p className="max-w-[68ch] text-muted-foreground">
+			<p className="max-w-[68ch] text-prose">
 				A committee of{" "}
 				<span className="tabular-nums">
 					{NumberOfCommitteeMembers}

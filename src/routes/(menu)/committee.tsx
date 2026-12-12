@@ -452,7 +452,7 @@ function CommitteeOutput({
 /** The README's text: who the committee is and who to ask for what. */
 function CommitteeReadme() {
 	return (
-		<p className="committee-lead text-muted-foreground">
+		<p className="committee-lead text-prose">
 			The students who run CompSoc, elected by the members
 			every year. For a member account, email{" "}
 			<a href={`mailto:${ACCOUNTS_EMAIL}`} className="link">
@@ -605,7 +605,7 @@ function Roster({
 						ls: cannot access '{dirName(key)}/': No such
 						file or directory
 					</p>
-					<p className="committee-lead text-muted-foreground">
+					<p className="committee-lead text-prose">
 						There is a committee here for every year from{" "}
 						<span className="text-foreground">
 							{yearLabel(OLDEST.year)}
@@ -783,7 +783,7 @@ function Bio({ person }: { person: Person }) {
 					{person.position}
 				</p>
 			</div>
-			<p className="committee-bio-text whitespace-pre-line text-muted-foreground">
+			<p className="committee-bio-text whitespace-pre-line text-prose">
 				{person.bio.trim()}
 			</p>
 			{links.length > 0 && (

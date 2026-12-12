@@ -46,7 +46,10 @@ function HomePage() {
 								<b>[home]</b> 0:zsh*
 							</>
 						}
-						right="about.md │ award.md"
+						panes={[
+							{ id: "about", label: "about.md" },
+							{ id: "award", label: "award.md" },
+						]}
 					/>
 				</Window>
 			</Column>

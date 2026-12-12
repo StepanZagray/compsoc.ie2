@@ -233,11 +233,10 @@
 	height: calc(var(--lh-body) + 0.75rem);
 	margin-left: calc(-1ch - 2px);
 	padding-inline: 1ch;
-	/* A control's boundary: --input (the window border's colour at night;
-	   3:1 on the glass by day). */
-	border: 2px solid var(--input);
+	/* A form field's boundary, 3:1 on the glass (styles.css). */
+	border: 2px solid var(--field-line);
 	border-radius: var(--radius-md);
-	background: transparent;
+	background: var(--field-fill);
 	color: var(--foreground);
 	font-size: var(--fs-body);
 	font-weight: 700;
@@ -252,7 +251,7 @@
 }
 @media (hover: hover) {
 	.account-username:hover {
-		border-color: var(--border-secondary);
+		border-color: var(--foreground);
 	}
 }
 .account-username:focus-visible {
@@ -561,8 +560,9 @@
 	align-items: center;
 	min-height: 2.75rem;
 	padding-inline: 2ch;
-	border: 2px solid var(--input);
+	border: 2px solid var(--field-line);
 	border-radius: var(--radius-md);
+	background: var(--field-fill);
 	color: var(--foreground);
 	font-weight: 700;
 	cursor: pointer;
@@ -571,7 +571,7 @@
 }
 @media (hover: hover) {
 	.contact-load:hover {
-		border-color: var(--border-secondary);
+		border-color: var(--foreground);
 	}
 }
 .contact-load:focus-visible {

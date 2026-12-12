@@ -279,6 +279,17 @@ function UpNext({ plan }: { plan: UpPlan }) {
 					</ol>
 				)}
 				<News rest={rest} />
+				<p className="up-archive">
+					{/* A route, not a bare hash: shown by the shell in another
+					    workspace it still leads here. */}
+					<Link
+						to="/events/"
+						hash="archive"
+						className="link-arrow"
+					>
+						Browse {PAST_TOTAL} past events
+					</Link>
+				</p>
 			</section>
 			<Weekly />
 			<Cal listed={listed} />
@@ -1512,6 +1523,33 @@ function Grep({
 	const [text, setText] = useState(value)
 	const committed = useRef(value)
 	const inputRef = useRef<HTMLInputElement>(null)
+	const tryRef = useRef<HTMLParagraphElement>(null)
+
+	// On a phone the searches to try scroll sideways: which edges have more
+	// beyond them, for the fade (events.css).
+	useEffect(() => {
+		const row = tryRef.current
+		if (!row) return
+		const mark = () => {
+			const max = row.scrollWidth - row.clientWidth
+			row.toggleAttribute(
+				"data-more-start",
+				row.scrollLeft > 1,
+			)
+			row.toggleAttribute(
+				"data-more-end",
+				row.scrollLeft < max - 1,
+			)
+		}
+		mark()
+		row.addEventListener("scroll", mark, { passive: true })
+		const observer = new ResizeObserver(mark)
+		observer.observe(row)
+		return () => {
+			row.removeEventListener("scroll", mark)
+			observer.disconnect()
+		}
+	}, [])
 
 	// The URL changed from outside (back/forward, a suggestion, a reset).
 	useEffect(() => {
@@ -1600,7 +1638,7 @@ function Grep({
 					{status}
 				</p>
 			</div>
-			<p className="grep-try">
+			<p ref={tryRef} className="grep-try">
 				<span className="grep-try-label" aria-hidden>
 					try
 				</span>
@@ -1699,7 +1737,7 @@ function LogBody({ event }: { event: EventType }) {
 					<>
 						<dt>where</dt>
 						<dd className="text-muted-foreground [overflow-wrap:anywhere]">
-							{event.Location}
+							{placeOf(event.Location)}
 						</dd>
 					</>
 				)}
@@ -1771,6 +1809,43 @@ function blocks(text: string): Array<Block> {
 	return out
 }
 
+/** A web address in a description. */
+const URL_RE = /(https?:\/\/[^\s<>"]+[^\s<>".,;:!?)\]])/
+
+/** A line of a description with its web addresses as links. */
+function Linked({ text }: { text: string }) {
+	const parts = text.split(URL_RE)
+	if (parts.length === 1) return text
+	return parts.map((part, index) =>
+		index % 2 === 1 ? (
+			<a
+				// biome-ignore lint/suspicious/noArrayIndexKey: static text.
+				key={index}
+				href={part}
+				target="_blank"
+				rel="noopener noreferrer"
+				className="link [overflow-wrap:anywhere]"
+			>
+				{part}
+				<span className="sr-only">
+					{" "}
+					(opens in a new tab)
+				</span>
+			</a>
+		) : (
+			part
+		),
+	)
+}
+
+/** An address without a part said twice in a row ("Dublin, Dublin, …"). */
+const placeOf = (location: string) =>
+	location
+		.split(",")
+		.map((part) => part.trim())
+		.filter((part, i, all) => part && part !== all[i - 1])
+		.join(", ")
+
 function Description({ text }: { text: string }) {
 	return (
 		<div className="log-text">
@@ -1782,7 +1857,7 @@ function Description({ text }: { text: string }) {
 							// biome-ignore lint/suspicious/noArrayIndexKey: static text.
 							<span key={at}>
 								{at > 0 && <br />}
-								{line}
+								<Linked text={line} />
 							</span>
 						))}
 					</p>
@@ -1791,7 +1866,9 @@ function Description({ text }: { text: string }) {
 					<ul key={index}>
 						{block.items.map((item, at) => (
 							// biome-ignore lint/suspicious/noArrayIndexKey: static text.
-							<li key={at}>{item}</li>
+							<li key={at}>
+								<Linked text={item} />
+							</li>
 						))}
 					</ul>
 				),

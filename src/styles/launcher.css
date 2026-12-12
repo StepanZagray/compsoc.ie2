@@ -262,7 +262,7 @@ button.launcher-row {
 }
 .launcher-row[data-active] {
 	background: var(--accent);
-	color: var(--background);
+	color: var(--on-accent);
 }
 .launcher-row[data-active] :is(.launcher-hint, .launcher-hit) {
 	color: inherit;
@@ -327,7 +327,7 @@ button.launcher-row {
 	.launcher-row:hover,
 	.launcher-row:focus-visible {
 		background: var(--accent);
-		color: var(--background);
+		color: var(--on-accent);
 	}
 	.launcher-row:is(:hover, :focus-visible) .launcher-hint {
 		color: inherit;

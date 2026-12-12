@@ -281,18 +281,49 @@ export function Pane({
 export function StatusLine({
 	left,
 	right,
+	panes,
 }: {
 	left: ReactNode
 	right?: ReactNode
+	/** A tmux window's panes, on the right as links to each (`#about`). */
+	panes?: readonly { id: string; label: string }[]
 }) {
 	const embed = useEmbed()
 	if (embed) return null
 	return (
-		<p className="statusline" aria-hidden translate="no">
-			<span className="statusline-left">{left}</span>
-			{right ? (
-				<span className="statusline-right">{right}</span>
+		<div className="statusline" translate="no">
+			<span className="statusline-left" aria-hidden>
+				{left}
+			</span>
+			{panes ? (
+				<nav
+					className="statusline-right"
+					aria-label="Panes"
+				>
+					{panes.map((pane, i) => (
+						<span key={pane.id}>
+							{i > 0 && (
+								<span
+									className="statusline-sep"
+									aria-hidden
+								>
+									{" │ "}
+								</span>
+							)}
+							<a
+								href={`#${pane.id}`}
+								className="statusline-link"
+							>
+								{pane.label}
+							</a>
+						</span>
+					))}
+				</nav>
+			) : right ? (
+				<span className="statusline-right" aria-hidden>
+					{right}
+				</span>
 			) : null}
-		</p>
+		</div>
 	)
 }

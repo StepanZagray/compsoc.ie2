@@ -20,10 +20,12 @@ const SWEEP =
  * The primary action: an accent block that a skewed slab sweeps across, on
  * hover or focus, the way a terminal shows a selection in reverse video.
  *
+ * Under the slab the label is drawn again in the background colour, so
+ * the colour changes exactly at the slab's edge rather than fading (on the
+ * accent the label is gray 950, `--on-accent`).
+ *
  * - `tone="frame"`: a secondary control beside a primary one (the hero's
- *   Instagram and Discord): a framed block on the window. Under the slab its
- *   label is drawn again in the background colour, so the colour changes
- *   exactly at the slab's edge rather than fading.
+ *   Instagram and Discord): a framed block on the window.
  * - `square`: icon only, as wide as it is tall. Give it an `aria-label`.
  * - `size`: `md` (3rem tall, the hero) or `sm` (2.5rem, inside windows).
  */
@@ -70,7 +72,7 @@ export function SlabLink({
 				"slab group/slab relative inline-flex w-fit shrink-0 overflow-hidden whitespace-nowrap rounded-md font-bold outline-none",
 				"focus-visible:outline-2 focus-visible:outline-border-accent focus-visible:outline-solid focus-visible:outline-offset-2",
 				tone === "accent"
-					? "bg-accent text-background"
+					? "bg-accent text-on-accent"
 					: "text-foreground",
 				place,
 				box,
@@ -85,20 +87,8 @@ export function SlabLink({
 					className="slab-frame absolute inset-0 rounded-md border-2 border-input bg-background/80 backdrop-blur-sm"
 				/>
 			)}
-			{tone === "accent" && (
-				// Under the label: dark text reads on the accent and on the slab.
-				<span
-					aria-hidden
-					className={cn(
-						"slab-fill",
-						SLAB,
-						SWEEP,
-						"-translate-x-full group-hover/slab:translate-x-0 group-focus-visible/slab:translate-x-0",
-					)}
-				/>
-			)}
 			{label}
-			{tone === "frame" && (
+			{
 				// Over the label, carrying a copy of it in the background colour,
 				// clipped to the slab. The copy undoes the slab's skew and travel
 				// (the same transition in reverse), so it stays put while the
@@ -123,7 +113,7 @@ export function SlabLink({
 						{label}
 					</span>
 				</span>
-			)}
+			}
 		</a>
 	)
 }

@@ -319,7 +319,7 @@ function AccountDoc({
 				</span>
 				Account
 			</h1>
-			<p className="ac-lead text-muted-foreground">
+			<p className="ac-lead text-prose">
 				Every member gets a free account on our servers:
 				host a site, keep files, learn your way around a
 				real Linux box.
@@ -338,7 +338,7 @@ function AccountDoc({
 					<ol className="account-steps">
 						<li>
 							<h3 className="ac-h3">Join CompSoc</h3>
-							<p className="text-muted-foreground">
+							<p className="text-prose">
 								Membership is free: sign in to YourSpace and
 								join. Already a member? Go to step 2.
 							</p>
@@ -357,7 +357,7 @@ function AccountDoc({
 						</li>
 						<li>
 							<h3 className="ac-h3">Send your request</h3>
-							<p className="text-muted-foreground">
+							<p className="text-prose">
 								Email{" "}
 								<a
 									href={`mailto:${ACCOUNTS_EMAIL}`}

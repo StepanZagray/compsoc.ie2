@@ -121,9 +121,23 @@
 /* Where new events go up first: one sentence. */
 .up-news {
 	max-width: 60ch;
-	color: var(--muted-foreground);
+	color: var(--prose);
 	text-wrap: pretty;
 }
+/* Where the archive is not beside this window (it is one step along the
+   strip): a way to it, in the window that comes first. */
+@media (width >= 64rem) {
+	.up-archive {
+		display: none;
+	}
+}
+@media (pointer: coarse) {
+	.up-archive > a {
+		align-items: center;
+		min-height: 2.75rem;
+	}
+}
+
 /* "View and join" and the calendar file are full 44px targets under a
    finger, plain lines under a mouse. */
 .up-route {
@@ -231,7 +245,7 @@
 }
 .cal-day[data-today][data-event] {
 	background: var(--accent);
-	color: var(--background);
+	color: var(--on-accent);
 }
 /*
  * The archive's command, at the archive's own prompt: it changes with the
@@ -502,9 +516,9 @@
 	gap: 1ch;
 	height: 2.75rem;
 	padding-inline: 1.25ch 1.5ch;
-	border: 2px solid color-mix(in oklch, var(--foreground) 25%, transparent);
+	border: 2px solid var(--field-line);
 	border-radius: var(--radius-sm);
-	background: color-mix(in oklch, var(--foreground) 6%, transparent);
+	background: var(--field-fill);
 	cursor: text;
 	transition:
 		border-color 300ms cubic-bezier(0.25, 0.1, 0.25, 1),
@@ -512,7 +526,7 @@
 }
 @media (hover: hover) {
 	.grep-line:hover {
-		border-color: color-mix(in oklch, var(--foreground) 45%, transparent);
+		border-color: var(--foreground);
 	}
 }
 .grep-line:focus-within {
@@ -619,6 +633,60 @@
 .grep-try-term:focus-visible {
 	outline: 2px solid var(--border-accent);
 	outline-offset: 1px;
+}
+/* On a phone the searches to try are one row that scrolls sideways (the
+   year rail's fade on the side with more), each drawn 2rem tall with a
+   finger's 2.75rem target around it: the first event is a row and a half
+   higher. */
+@media (width < 48rem) {
+	.grep-try {
+		flex-wrap: nowrap;
+		overflow-x: auto;
+		overscroll-behavior-x: contain;
+		scrollbar-width: none;
+		/* Room for a chip's focus ring at either end; a chip focused into
+		   view clears the fade. */
+		padding-inline: 3px;
+		margin-inline: -3px;
+		scroll-padding-inline: 2rem;
+		/* The targets reach past the chips: room for them in the scroller. */
+		padding-block: 0.375rem;
+		margin-block: 0.125rem -0.375rem;
+	}
+	/* The fade only on a side that has more (set with the scroll). */
+	.grep-try[data-more-end] {
+		mask-image: linear-gradient(to left, transparent, black 2rem);
+	}
+	.grep-try[data-more-start] {
+		mask-image: linear-gradient(to right, transparent, black 2rem);
+	}
+	.grep-try[data-more-start][data-more-end] {
+		mask-image: linear-gradient(
+			to right,
+			transparent,
+			black 2rem,
+			black calc(100% - 2rem),
+			transparent
+		);
+	}
+	.grep-try::-webkit-scrollbar {
+		display: none;
+	}
+	.grep-try-label {
+		display: none;
+	}
+	.grep-try-term {
+		position: relative;
+		flex: none;
+		min-height: 0;
+		height: 2rem;
+		padding-inline: 1.25ch;
+	}
+	.grep-try-term::after {
+		content: "";
+		position: absolute;
+		inset: -0.375rem -0.1875rem;
+	}
 }
 
 /*
@@ -798,7 +866,7 @@
 .log-text {
 	max-width: 68ch;
 	margin-top: calc(var(--lh-body) / 2);
-	color: var(--muted-foreground);
+	color: var(--prose);
 	overflow-wrap: anywhere;
 }
 .log-text > * + * {

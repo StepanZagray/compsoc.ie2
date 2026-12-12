@@ -2,21 +2,6 @@
 
 @custom-variant dark (&:is(.dark *));
 
-/* Self-hosted Poppins */
-@font-face {
-	font-family: "Poppins";
-	font-style: normal;
-	font-weight: 300;
-	font-display: swap;
-	src: url("/fonts/poppins/poppins-v24-latin-300.woff2") format("woff2");
-}
-@font-face {
-	font-family: "Poppins";
-	font-style: normal;
-	font-weight: 500;
-	font-display: swap;
-	src: url("/fonts/poppins/poppins-v24-latin-500.woff2") format("woff2");
-}
 /* Self-hosted JetBrains Mono: one variable file covering weights 100-800.
    It replaces eight static weights; a typical page used five of them (~108 KB),
    the variable latin subset is ~40 KB in a single request. Preloaded in
@@ -59,9 +44,7 @@
 	   glass (3.3:1 in a window that is not active). */
 	--muted-foreground: oklch(0.446 0.03 256.802);
 	/* gray 600 */
-	/* Light theme: sky 700, not 500, which is 2.8:1 as text on the glass. */
 	--accent: #149edb;
-	/* sky 700 */
 	--accent-foreground: oklch(0.985 0.002 247.839);
 	/* gray 50 */
 	--destructive: oklch(0.577 0.245 27.325);
@@ -112,7 +95,6 @@
 	--muted-foreground: oklch(0.707 0.022 261.325);
 	/* gray 400 */
 	--accent: #149edb;
-	/* sky 500 */
 	--accent-foreground: oklch(0.985 0.002 247.839);
 	/* gray 50 */
 	--destructive: oklch(0.396 0.141 25.723);
@@ -157,6 +139,8 @@
 	--color-muted: var(--muted);
 	--color-muted-foreground: var(--muted-foreground);
 	--color-accent: var(--accent);
+	--color-on-accent: var(--on-accent);
+	--color-prose: var(--prose);
 	--color-accent-foreground: var(--accent-foreground);
 	--color-destructive: var(--destructive);
 	--color-border: var(--border);
@@ -292,9 +276,18 @@ body {
  */
 :root {
 	color-scheme: light;
-	--thin: 10%;
+	--thin: 5%;
 	/* An inactive window's glass. */
-	--glass-off: 65%;
+	--glass-off: 74%;
+	/* Text on a filled accent block, in both themes: gray 950 (6.7:1; the
+	   page's near-white is 2.9:1 on #149edb). */
+	--on-accent: oklch(0.13 0.028 261.692);
+	/* Running prose: a step under the names, a clear step over lookup
+	   text (--muted-foreground, for --fs-meta lines only). */
+	--prose: color-mix(in oklab, var(--foreground) 85%, transparent);
+	/* A form field's boundary, 3:1 on the glass (an input, the search). */
+	--field-line: color-mix(in oklch, var(--foreground) 60%, transparent);
+	--field-fill: color-mix(in oklch, var(--foreground) 6%, transparent);
 	/* A quiet neutral block on the glass (an empty month, a placeholder):
 	   a shade of the text, since a light gray cannot be told from light
 	   glass. */
@@ -306,6 +299,7 @@ body {
 .dark {
 	color-scheme: dark;
 	--thin: 0%;
+	--field-line: color-mix(in oklch, var(--foreground) 40%, transparent);
 	--glass-off: 75%;
 	--fill: color-mix(in oklch, var(--muted) 55%, transparent);
 	--fill-line: var(--border);

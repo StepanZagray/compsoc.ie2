@@ -455,6 +455,10 @@ const COMMANDS = [
 function complete(value: string, cwd: Dir): string {
 	const at = value.lastIndexOf(" ")
 	const word = value.slice(at + 1)
+	// An argument is already there and nothing is typed after it: no second
+	// one (Tab would add the only file again on every press, and keep focus).
+	if (word === "" && value.trim().includes(" "))
+		return value
 	let names: string[]
 	let stem = ""
 	if (at === -1) {
@@ -562,6 +566,8 @@ export function startShell() {
 				event.altKey ||
 				event.key.length !== 1 ||
 				event.key === " " ||
+				// The launcher's key: it must not move the reader to a prompt.
+				event.key === "/" ||
 				isField(event.target) ||
 				document.querySelector(
 					":popover-open, dialog[open]",
@@ -663,9 +669,17 @@ export function startShell() {
 		if (event.key === "Enter") {
 			event.preventDefault()
 			void submit(session)
-		} else if (event.key === "Tab" && input.value) {
+		} else if (
+			event.key === "Tab" &&
+			!event.shiftKey &&
+			input.value
+		) {
+			// Only a completion keeps Tab: with nothing to complete it moves
+			// focus on, as everywhere else (and Shift+Tab always does).
+			const done = complete(input.value, session.cwd)
+			if (done === input.value) return
 			event.preventDefault()
-			set(complete(input.value, session.cwd))
+			set(done)
 		} else if (event.key === "ArrowUp") {
 			event.preventDefault()
 			if (historyAt > 0) set(history[--historyAt])

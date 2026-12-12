@@ -303,7 +303,7 @@
 			border-color: color-mix(in oklch, var(--border) 80%, transparent);
 		}
 		.strip-window:not([data-focused]) > * {
-			opacity: 0.8;
+			opacity: 0.9;
 		}
 		@media (pointer: coarse) {
 			.column:has(.strip-window[data-focused]) .strip-window {

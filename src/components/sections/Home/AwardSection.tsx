@@ -10,7 +10,7 @@ const AwardSection = () => (
 	<Pane id="award" command="cat award.md">
 		<Output>
 			<Heading id="award-title">Best Intervarsity</Heading>
-			<p className="max-w-[68ch] text-muted-foreground">
+			<p className="max-w-[68ch] text-prose">
 				BICS National Awards 2025, for the Capture the Flag
 				intervarsity we hosted: a hacking contest between
 				college teams on challenges our committee wrote.
