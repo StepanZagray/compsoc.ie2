@@ -232,6 +232,8 @@ export class DesktopEngine {
 	/** A swipe under way has moved focus with the finger: where focus was before it (undefined: it has not). */
 	private followedFrom: string | null | undefined =
 		undefined
+	/** The column a swipe under way is known to come to rest on, once that is known (the browser's snap target, or a flick's). */
+	private landing: HTMLElement | null = null
 	private scrollEndTimer = 0
 	private pointerDown = false
 	private deferredFit: (() => void) | null = null
@@ -739,6 +741,7 @@ export class DesktopEngine {
 		this.placedAt = null
 		this.swipe = null
 		this.followedFrom = undefined
+		this.landing = null
 		this.dropHover()
 		this.wheel.reset()
 		this.emit()
@@ -1290,6 +1293,13 @@ export class DesktopEngine {
 			signal,
 		})
 		strip.addEventListener("scroll", this.onScroll, passive)
+		if (supportsSnapChanging()) {
+			strip.addEventListener(
+				"scrollsnapchanging",
+				this.onSnapChanging,
+				passive,
+			)
+		}
 		if (supportsScrollEnd()) {
 			strip.addEventListener(
 				"scrollend",
@@ -1308,6 +1318,9 @@ export class DesktopEngine {
 			dy: number
 			atEnd: boolean
 			inner: boolean
+			/** Two samples of the finger, some 30ms apart: its speed at release. */
+			was: { x: number; t: number }
+			now: { x: number; t: number }
 		} | null = null
 		const atEnd = () =>
 			strip.scrollLeft >=
@@ -1331,6 +1344,14 @@ export class DesktopEngine {
 									1,
 									strip,
 								),
+								was: {
+									x: point.clientX,
+									t: event.timeStamp,
+								},
+								now: {
+									x: point.clientX,
+									t: event.timeStamp,
+								},
 							}
 						: null
 			},
@@ -1343,6 +1364,13 @@ export class DesktopEngine {
 				if (!touch || !point) return
 				touch.dx = point.clientX - touch.x
 				touch.dy = point.clientY - touch.y
+				if (event.timeStamp - touch.now.t >= 30) {
+					touch.was = touch.now
+					touch.now = {
+						x: point.clientX,
+						t: event.timeStamp,
+					}
+				}
 				// A sideways swipe with nowhere for the strip to go would
 				// become the browser's back/forward gesture (CSS overscroll
 				// rules don't stop it everywhere): keep it on the desktop.
@@ -1369,9 +1397,23 @@ export class DesktopEngine {
 		)
 		strip.addEventListener(
 			"touchend",
-			() => {
+			(event) => {
 				const swipe = touch
 				touch = null
+				if (
+					swipe &&
+					!swipe.inner &&
+					Math.abs(swipe.dx) > Math.abs(swipe.dy) &&
+					// A finger that stopped before lifting is not a flick.
+					event.timeStamp - swipe.now.t < 100 &&
+					swipe.now.t > swipe.was.t
+				) {
+					this.flickLanding(
+						strip,
+						(swipe.now.x - swipe.was.x) /
+							(swipe.now.t - swipe.was.t),
+					)
+				}
 				if (
 					!swipe ||
 					swipe.inner ||
@@ -1685,7 +1727,11 @@ export class DesktopEngine {
 				reach = i
 			}
 		})
-		if (reach === -1) return
+		if (reach !== -1) this.spawnThrough(reach)
+	}
+
+	/** Spawn every window up to the one at `reach` in the order, as they are. */
+	private spawnThrough(reach: number) {
 		for (let i = 0; i <= reach; i++) {
 			this.spawned.add(this.order[i].id)
 		}
@@ -1695,25 +1741,47 @@ export class DesktopEngine {
 	}
 
 	/**
-	 * Under a finger, focus follows the swipe: the window that fills the
-	 * screen's middle has the accent border and the bar's pager at once, not
-	 * when the scroll comes to rest. Only what is drawn moves (`focusedId`);
-	 * the address, DOM focus and the announcement wait for the rest
-	 * (`onScrollEnd`). Only where a column is the screen: with several
-	 * columns side by side, where the strip rests decides.
+	 * Under a finger, focus follows the swipe: the accent border and the
+	 * bar's pager move to the window the swipe is going to, while the strip
+	 * is still on its way there, not when it comes to rest. Where that is
+	 * known ahead (`landing`: the browser's pending snap target, or the way a
+	 * flick was thrown) it is that column from the moment it is known; until
+	 * then it is the column that fills the screen's middle. Only what is
+	 * drawn moves (`focusedId`); the address, DOM focus and the announcement
+	 * wait for the rest (`onScrollEnd`). Only where a column is the screen:
+	 * with several columns side by side, where the strip rests decides.
 	 */
 	private followInView(strip: HTMLElement, left: number) {
-		if (!touchStrip()) return
-		const view = strip.clientWidth
-		const mid = left + view / 2
+		if (!touchStrip() || this.landing) return
+		const mid = left + strip.clientWidth / 2
 		const column = this.columns().find(
 			(col) =>
 				col.offsetLeft <= mid &&
 				mid < col.offsetLeft + col.offsetWidth,
 		)
-		if (!column || column.offsetWidth < view * 0.9) return
+		if (column) this.followTo(strip, column)
+	}
+
+	private followTo(
+		strip: HTMLElement,
+		column: HTMLElement,
+	) {
+		// A column is the screen even with the next one peeking in beside it.
+		if (column.offsetWidth < strip.clientWidth * 0.8) return
 		const focused = this.focusedElement()
 		if (focused && column.contains(focused)) return
+		// A column the swipe is going to before it is half on screen: its
+		// windows are there (and in the taskbar) from now.
+		let reach = -1
+		this.order.forEach((w, i) => {
+			if (column.contains(w.el)) reach = i
+		})
+		if (
+			reach !== -1 &&
+			!this.spawned.has(this.order[reach].id)
+		) {
+			this.spawnThrough(reach)
+		}
 		const first = this.order.find(
 			(w) =>
 				this.spawned.has(w.id) && column.contains(w.el),
@@ -1727,12 +1795,62 @@ export class DesktopEngine {
 		this.emit()
 	}
 
+	/**
+	 * The browser has picked the column the swipe will snap to (it says so
+	 * as the finger drags, and again with the fling's target the moment the
+	 * finger lifts): focus goes there now.
+	 */
+	private onSnapChanging = (event: Event) => {
+		const strip = this.mounted?.strip
+		if (!strip || this.animating || !touchStrip()) return
+		const target = (
+			event as Event & { snapTargetInline?: Element | null }
+		).snapTargetInline
+		const column = this.columns().find(
+			(col) => col === target,
+		)
+		if (!column) return
+		this.landing = column
+		this.followTo(strip, column)
+	}
+
+	/**
+	 * The finger lifted: one that leaves the strip moving fast enough throws
+	 * it to the next column that way, so focus goes there as the fling
+	 * starts (the browser names its snap target only once the strip is half
+	 * way). A guess; where the strip really rests is settled in `onScrollEnd`.
+	 * `velocity` is the finger's, px/ms: negative goes forward.
+	 */
+	private flickLanding(
+		strip: HTMLElement,
+		velocity: number,
+	) {
+		if (!touchStrip() || this.animating) return
+		if (Math.abs(velocity) < FLICK_VELOCITY) return
+		const left = strip.scrollLeft
+		const max = strip.scrollWidth - strip.clientWidth
+		const columns = this.columns()
+		const column =
+			velocity < 0
+				? columns.find(
+						(col) =>
+							Math.min(col.offsetLeft, max) > left + 1,
+					)
+				: [...columns]
+						.reverse()
+						.find((col) => col.offsetLeft < left - 1)
+		if (!column) return
+		this.landing = column
+		this.followTo(strip, column)
+	}
+
 	private onScrollEnd = () => {
 		const strip = this.mounted?.strip
 		const swipe = this.swipe
 		this.swipe = null
 		const followedFrom = this.followedFrom
 		this.followedFrom = undefined
+		this.landing = null
 		if (!strip || !swipe || this.animating) return
 		const left = strip.scrollLeft
 		this.placedAt = left
@@ -2144,6 +2262,17 @@ export function settledWindow<
 }
 
 /** `scrollend` (where missing, a short silence after the last scroll stands in). */
+/** A finger leaving the strip at this speed (px/ms) throws it to the next column. */
+const FLICK_VELOCITY = 0.4
+
+/** The browser tells which column a scroll will snap to, before it gets there. */
+function supportsSnapChanging(): boolean {
+	return (
+		typeof window !== "undefined" &&
+		"onscrollsnapchanging" in window
+	)
+}
+
 function supportsScrollEnd(): boolean {
 	return "onscrollend" in (window as object)
 }

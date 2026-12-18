@@ -119,7 +119,10 @@ function lookup(arg: string, from: Dir): Found {
 // --- a window's session ----------------------------------------------------------
 
 type Session = {
+	/** The window: what scrolls, and what the engine focuses. */
 	win: HTMLElement
+	/** The terminal itself: the window, or one pane of a tmux window. */
+	scope: HTMLElement
 	prompt: HTMLElement
 	input: HTMLInputElement
 	log: HTMLElement
@@ -127,7 +130,11 @@ type Session = {
 	cwd: Dir
 }
 
+/** By terminal (`scope`), and by the input each one's prompt was given. */
 const sessions = new WeakMap<HTMLElement, Session>()
+const byInput = new WeakMap<HTMLElement, Session>()
+/** The pane of a tmux window that was typed in last. */
+const lastPane = new WeakMap<HTMLElement, HTMLElement>()
 const history: string[] = []
 let historyAt = 0
 
@@ -142,7 +149,38 @@ function el<K extends keyof HTMLElementTagNameMap>(
 	return node
 }
 
-/** The prompt a terminal window ends with: the one holding its last cursor. */
+/**
+ * A window's terminals: each pane of a tmux window is a shell of its own,
+ * with its own prompt, scrollback and directory; any other window is one.
+ */
+function panesOf(win: HTMLElement) {
+	const panes = [
+		...win.querySelectorAll<HTMLElement>(".tmux-pane"),
+	].filter((pane) => !pane.closest(".term-log"))
+	return panes.length ? panes : [win]
+}
+
+/** The terminal a node of a window is in. */
+function scopeOf(node: Element, win: HTMLElement) {
+	const pane = node.closest<HTMLElement>(".tmux-pane")
+	return pane &&
+		win.contains(pane) &&
+		!pane.closest(".term-log")
+		? pane
+		: win
+}
+
+/** The terminal of a window that typing goes to: the pane used last, or its first. */
+function sessionIn(win: HTMLElement): Session | null {
+	const last = lastPane.get(win)
+	const scope =
+		last?.isConnected && win.contains(last)
+			? last
+			: panesOf(win)[0]
+	return sessionOf(scope, win)
+}
+
+/** The prompt a terminal ends with: the one holding its last cursor. */
 function promptOf(win: HTMLElement) {
 	// Not one a printed file brought with it (those are in the log).
 	const cursors = [
@@ -153,14 +191,17 @@ function promptOf(win: HTMLElement) {
 	return cursors.at(-1)?.parentElement ?? null
 }
 
-function sessionOf(win: HTMLElement): Session | null {
-	const known = sessions.get(win)
+function sessionOf(
+	scope: HTMLElement,
+	win: HTMLElement,
+): Session | null {
+	const known = sessions.get(scope)
 	if (known?.input.isConnected && known.log.isConnected)
 		return known
 	known?.input.remove()
 	if (known) closeViews(known.log)
 	known?.log.remove()
-	const prompt = promptOf(win)
+	const prompt = promptOf(scope)
 	const cursor = prompt?.querySelector(".term-cursor")
 	if (!prompt || !cursor) return null
 	// The prompt takes input now: it is no longer decoration.
@@ -186,12 +227,14 @@ function sessionOf(win: HTMLElement): Session | null {
 	prompt.before(log)
 	const session = {
 		win,
+		scope,
 		prompt,
 		input,
 		log,
 		cwd: pageDir(),
 	}
-	sessions.set(win, session)
+	sessions.set(scope, session)
+	byInput.set(input, session)
 	size(input)
 	return session
 }
@@ -497,7 +540,19 @@ function complete(value: string, cwd: Dir): string {
 }
 
 function toEnd(session: Session) {
-	session.win.scrollTo({ top: session.win.scrollHeight })
+	const { win, scope, prompt } = session
+	if (scope === win || panesOf(win).at(-1) === scope) {
+		win.scrollTo({ top: win.scrollHeight })
+		return
+	}
+	// A pane with another under it: its own prompt at the window's foot.
+	const foot =
+		prompt.getBoundingClientRect().bottom -
+		win.getBoundingClientRect().top +
+		win.scrollTop
+	win.scrollTo({
+		top: Math.max(0, foot - win.clientHeight + 16),
+	})
 }
 
 /**
@@ -576,7 +631,7 @@ export function startShell() {
 				return
 			}
 			const win = activeTerminal()
-			const session = win && sessionOf(win)
+			const session = win && sessionIn(win)
 			if (!session) return
 			session.input.focus({ preventScroll: true })
 			toEnd(session)
@@ -591,9 +646,14 @@ export function startShell() {
 		const win = prompt?.closest<HTMLElement>(
 			'.strip-window[data-strip-window="terminal"]',
 		)
-		if (!prompt || !win || promptOf(win) !== prompt) return
+		if (!prompt || !win) return
+		const scope = scopeOf(prompt, win)
+		if (promptOf(scope) !== prompt) return
 		if (getSelection()?.toString()) return
-		sessionOf(win)?.input.focus({ preventScroll: true })
+		if (scope !== win) lastPane.set(win, scope)
+		sessionOf(scope, win)?.input.focus({
+			preventScroll: true,
+		})
 	})
 
 	// Typing follows the active window: while a prompt has the keyboard
@@ -620,7 +680,7 @@ export function startShell() {
 		const next = active.matches(
 			'[data-strip-window="terminal"]',
 		)
-			? sessionOf(active)
+			? sessionIn(active)
 			: null
 		if (next) next.input.focus({ preventScroll: true })
 		else {
@@ -658,8 +718,7 @@ export function startShell() {
 		) {
 			return
 		}
-		const win = input.closest<HTMLElement>(".strip-window")
-		const session = win && sessions.get(win)
+		const session = byInput.get(input)
 		if (!session) return
 		const set = (value: string) => {
 			input.value = value
@@ -698,7 +757,7 @@ export function startShell() {
 			set("")
 		} else if (event.key === "Escape") {
 			input.blur()
-			win?.focus({ preventScroll: true })
+			session.win.focus({ preventScroll: true })
 		}
 	})
 }

@@ -604,6 +604,31 @@
 }
 
 /*
+ * A viewer printed in another terminal (the shell's `cat contact/map.html`):
+ * there is no window's height to fill there, so the media, which is only
+ * ever as tall as what is left over, would be no height at all, with what
+ * it shows drawn over the lines around it. It gets a height of its own from
+ * the width it is printed at (`cqw`: the printed view is a width container):
+ * the map 4:3, Instagram's the header and two rows of posts its embed is.
+ * The status line starts at the terminal's own left edge.
+ */
+.term-log .contact-viewer {
+	height: auto;
+}
+.term-log .contact-media {
+	flex: none;
+}
+.term-log .contact-map-media {
+	height: min(24rem, 75cqw);
+}
+.term-log .contact-ig-media {
+	height: calc(9.8125rem + 100cqw * 2 / 3);
+}
+.term-log .contact-status {
+	padding-inline: 0;
+}
+
+/*
  * What needs JavaScript to do anything is not shown without it, and what
  * only makes sense without it is shown only then. Last in the file, so it
  * wins over the display each of those controls sets above.

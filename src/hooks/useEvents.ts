@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react"
+import { useIsHydrating } from "#/hooks/useIsHydrating"
 import {
 	type EventsScope,
 	type EventType,
@@ -58,6 +59,15 @@ function loadEvents(
 	return request
 }
 
+/**
+ * Start fetching a scope before anything renders it (the events page does,
+ * as its code loads), so the archive is there with the page and is not seen
+ * arriving after it. A failure is left for the hook to retry.
+ */
+export function preloadEvents(scope: EventsScope) {
+	loadEvents(scope).catch(() => {})
+}
+
 type EventsState = {
 	scope: EventsScope
 	events?: Array<EventType>
@@ -92,9 +102,10 @@ export function useEvents(scope: EventsScope) {
 	}, [scope, attempt])
 
 	// A scope fetched earlier renders straight from the cache, without a
-	// loading frame. The cache is empty during hydration, so this never
-	// disagrees with the prerendered HTML.
-	const cached = resolved.get(scope)
+	// loading frame. Never while hydrating (a preload may have filled the
+	// cache by then), so this never disagrees with the prerendered HTML.
+	const hydrating = useIsHydrating()
+	const cached = hydrating ? undefined : resolved.get(scope)
 	const current = state?.scope === scope ? state : null
 	const events = cached ?? current?.events
 	return {

@@ -18,7 +18,7 @@ export const Route = createFileRoute("/")({
 /**
  * The home workspace: who this is and nothing another page already says.
  * The fastfetch is the whole screen; after it, one tmux window split in
- * two panes: about.md (the society, with the campus in three photos) on
+ * two panes: about.md (the society, with the campus in two captioned figures) on
  * two thirds, award.md on one. What's
  * on is `~/events`, the member account `~/account`: home links to them.
  * `src/lib/windows.ts` lists the same windows for the launcher.

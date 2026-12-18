@@ -48,15 +48,20 @@ export function Prompt({
  */
 export function Cursor({
 	hollow = false,
+	idle = false,
 	className,
 }: {
 	hollow?: boolean
+	/** A tmux pane that is not the active one: no cursor is drawn until
+	 * its prompt is typed at (styles/tmux.css). */
+	idle?: boolean
 	className?: string
 }) {
 	return (
 		<span
 			className={cn("term-cursor", className)}
 			data-hollow={hollow || undefined}
+			data-idle={idle || undefined}
 			aria-hidden
 		/>
 	)

@@ -19,6 +19,7 @@ import {
 	useSyncExternalStore,
 } from "react"
 import { useIsHydrating } from "#/hooks/useIsHydrating"
+import { WORKSPACES } from "#/lib/site"
 import { windowsOf } from "#/lib/windows"
 import {
 	cwdOf,
@@ -161,6 +162,7 @@ export function DesktopProvider({
 					setViews(() => ShellViews)
 				},
 			)
+			void warmPages(router, () => cancelled)
 		}
 		const whenIdle = () => {
 			idle =
@@ -182,7 +184,7 @@ export function DesktopProvider({
 				window.cancelIdleCallback(idle)
 			window.clearTimeout(idle)
 		}
-	}, [])
+	}, [router])
 
 	// The address moved within this workspace (a link with a hash, back and
 	// forward): focus what it names. After every navigation the router
@@ -732,3 +734,33 @@ const sameRender = (a: WindowRender, b: WindowRender) =>
 	a.index === b.index &&
 	a.count === b.count &&
 	a.inert === b.inert
+
+/**
+ * Every other page's code (and what it fetches as it loads: the events
+ * archive) is fetched once the page on screen has loaded and the browser is
+ * idle, one page at a time, so going to any of them is a change of what is
+ * drawn, not a wait on the network. A link warms its page on hover, which a
+ * finger never does: on a phone the first visit to each page used to wait
+ * for all of it. Not where the visitor has asked to save data.
+ */
+async function warmPages(
+	router: ReturnType<typeof useRouter>,
+	cancelled: () => boolean,
+) {
+	const connection = (
+		navigator as Navigator & {
+			connection?: { saveData?: boolean }
+		}
+	).connection
+	if (connection?.saveData) return
+	const here = location.pathname.replace(/\/$/, "") || "/"
+	for (const ws of WORKSPACES) {
+		if (cancelled()) return
+		if (ws.link === here) continue
+		try {
+			await router.preloadRoute({ to: ws.to })
+		} catch {
+			// Offline or a failed chunk: the visit itself will load it.
+		}
+	}
+}

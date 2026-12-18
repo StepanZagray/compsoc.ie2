@@ -88,15 +88,16 @@ export function PromptBack({
 	idle = false,
 }: {
 	className?: string
-	/** A tmux pane that isn't the active one: no cursor (tmux draws the
-	 * cursor in the active pane only), so typing goes to the other. */
+	/** A tmux pane that isn't the active one: its cursor is not drawn
+	 * (tmux draws the cursor in the active pane only) until its prompt is
+	 * typed at; it is a shell of its own all the same. */
 	idle?: boolean
 }) {
 	const { focused } = useWindowState()
 	return (
 		<div className={className} aria-hidden>
 			<Prompt className="home-prompt">
-				{idle ? null : <Cursor hollow={!focused} />}
+				<Cursor hollow={!focused} idle={idle} />
 			</Prompt>
 		</div>
 	)

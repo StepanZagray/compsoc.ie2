@@ -10,6 +10,7 @@ import {
 	useMemo,
 	useRef,
 	useState,
+	useSyncExternalStore,
 } from "react"
 import { flushSync } from "react-dom"
 import { cwdOf, useDesktop } from "#/components/desktop"
@@ -26,7 +27,11 @@ import {
 	SOCS_CALENDAR_URL,
 	WORKSPACES,
 } from "#/lib/site"
-import { toggleTheme, useTheme } from "#/lib/theme"
+import {
+	setTheme,
+	toggleTheme,
+	useTheme,
+} from "#/lib/theme"
 import { windowsOf } from "#/lib/windows"
 
 /** The launcher's element id: the bar's logo opens it (`popovertarget`). */
@@ -62,7 +67,33 @@ type Item =
 	/** Does something here: the theme switch. */
 	| (Common & { kind: "command"; run: () => void })
 
-type Group = { name: string; items: Item[] }
+type Group = {
+	name: string
+	/** Its heading, where that is not its name (the phone's menu). */
+	title?: string
+	/** The phone's menu, before a search: the links as chips. */
+	layout?: "chips"
+	items: Item[]
+}
+
+/** A phone: the bar is at the bottom and the launcher is its menu. */
+const PHONE = "(width < 48rem)"
+/** A phone under a finger: nothing to show a keyboard's choice to. */
+const PHONE_TOUCH = "(width < 48rem) and (pointer: coarse)"
+
+/** A media query, live; false on the server and while hydrating. */
+function useMedia(query: string) {
+	return useSyncExternalStore(
+		(listener) => {
+			const media = matchMedia(query)
+			media.addEventListener("change", listener)
+			return () =>
+				media.removeEventListener("change", listener)
+		},
+		() => matchMedia(query).matches,
+		() => false,
+	)
+}
 
 /** A row the query matched, and where (the letters it lights). */
 type Row = {
@@ -70,6 +101,9 @@ type Row = {
 	on: "label" | "hint"
 	hits: number[]
 	score: number
+	/** A section listed under its page (the phone's menu): a branch of the
+	 * page's tree, `last` the one that ends it. */
+	sub?: "mid" | "last"
 }
 
 /** The prompt's directory: the 404 (no path) is home's `~`, like its page. */
@@ -272,6 +306,17 @@ function revealRow(
 		list.scrollTop = bottom - height
 }
 
+/** Whether the list (at `height`, its height to come) has rows below. */
+function moreBelow(
+	list: HTMLElement,
+	height = list.clientHeight,
+) {
+	list.toggleAttribute(
+		"data-more",
+		list.scrollHeight - list.scrollTop - height > 8,
+	)
+}
+
 /** A text field, select or editable region: keys typed there are text. */
 export function isTyping(target: EventTarget | null) {
 	if (!(target instanceof HTMLElement)) return false
@@ -322,8 +367,13 @@ const isShown = (element: HTMLElement) =>
  * top layer over everything, and a click outside or Esc closes it. With
  * JavaScript, `launcherOpen` in the desktop mirrors it both ways.
  *
- * On phones it opens above the bar, by the thumb, and doesn't raise the
- * keyboard until you tap the prompt.
+ * On phones it is the menu, a sheet above the bar, by the thumb, in plain
+ * words, each kind of thing in a form of its own: the pages as large rows,
+ * the page you're on open like a directory with its sections as a tree
+ * under it, the links (they leave the site) as chips on a band of their
+ * own, and the theme as a Light / Dark switch at its foot. Nothing is highlighted until you search (there is no keyboard
+ * choosing a row), a search lists everything as rows, and the keyboard isn't
+ * raised until you tap the prompt.
  */
 export function Launcher() {
 	const desktop = useDesktop()
@@ -363,12 +413,19 @@ export function Launcher() {
 	openNow.current = launcherOpen
 
 	const theme = useTheme()
+	const phone = useMedia(PHONE)
+	const touch = useMedia(PHONE_TOUCH)
 	const groups = useMemo<Group[]>(() => {
 		const workspaces: Item[] = ALL_WORKSPACES.map((ws) => ({
 			kind: "workspace",
 			key: `ws:${ws.link}`,
 			label: ws.text,
-			hint: cwdOf(ws.link),
+			// A phone's menu says it in words, not paths.
+			hint: phone
+				? ws.link === here
+					? "you are here"
+					: ""
+				: cwdOf(ws.link),
 			to: ws.to,
 			current: ws.link === here,
 		}))
@@ -384,7 +441,7 @@ export function Launcher() {
 					kind: "window",
 					key: `win:${ws.link}#${win.id}`,
 					label: win.title,
-					hint: cwdOf(ws.link),
+					hint: phone ? ws.text : cwdOf(ws.link),
 					to: ws.to,
 					id: win.id,
 					here: ws.link === here,
@@ -405,10 +462,25 @@ export function Launcher() {
 				run: toggleTheme,
 			},
 		]
+		// A phone: pages, sections, links (its theme switch is the menu's
+		// foot, always in sight).
+		if (phone) {
+			return [
+				{
+					name: "workspaces",
+					title: "pages",
+					items: workspaces,
+				},
+				{
+					name: "windows",
+					title: "sections",
+					items: windows,
+				},
+				{ name: "links", items: LINKS },
+			]
+		}
 		return [
 			{ name: "workspaces", items: workspaces },
-			// Second, not last: on a phone this is the only theme switch,
-			// and it should not be thirty rows down.
 			{ name: "commands", items: commands },
 			{ name: "windows", items: windows },
 			{ name: "links", items: LINKS },
@@ -419,6 +491,7 @@ export function Launcher() {
 		desktop.windows,
 		desktop.focusedId,
 		theme,
+		phone,
 	])
 
 	// Filtered: groups keep their order (so rows don't jump between kinds
@@ -426,17 +499,24 @@ export function Launcher() {
 	// row starts on the best match overall.
 	const { shown, flat, best } = useMemo(() => {
 		const q = query.trim()
-		const shown: {
-			name: string
-			rows: Row[]
-		}[] = []
+		const shown: Shown[] = []
 		for (const group of groups) {
 			const rows: Row[] = []
-			for (const item of group.items) {
+			// A phone's menu before a search: this page's sections hang
+			// under its row (below), so they are no group of their own, and
+			// the links are chips.
+			const browse = phone && !q
+			if (browse && group.name === "windows") continue
+			const items = group.items
+			for (const item of items) {
 				// What the row shows, and nothing else: its label, or the
 				// path or address beside it. The label wins a tie.
 				const onLabel = match(q, item.label)
-				const onHint = match(q, item.hint)
+				// A phone's page rows have words there, not an address.
+				const onHint =
+					phone && item.kind === "workspace"
+						? null
+						: match(q, item.hint)
 				if (
 					onLabel &&
 					(!onHint || onLabel.score + 5 >= onHint.score)
@@ -457,8 +537,44 @@ export function Launcher() {
 				}
 			}
 			if (q) rows.sort((a, b) => b.score - a.score)
+			// The page you're on opens like a directory: its sections under
+			// it, as a tree (a page of one section has none to choose).
+			if (browse && group.name === "workspaces") {
+				const at = rows.findIndex((row) => row.item.current)
+				const here = groups
+					.flatMap((g) => g.items)
+					.filter(
+						(item) => item.kind === "window" && item.here,
+					)
+				if (at !== -1 && here.length > 1) {
+					rows.splice(
+						at + 1,
+						0,
+						...here.map(
+							(item, i): Row => ({
+								item: {
+									...item,
+									hint: item.current ? "on screen" : "",
+								},
+								on: "label",
+								hits: [],
+								score: 0,
+								sub: i === here.length - 1 ? "last" : "mid",
+							}),
+						),
+					)
+				}
+			}
 			if (rows.length)
-				shown.push({ name: group.name, rows })
+				shown.push({
+					name: group.name,
+					title: group.title ?? group.name,
+					layout:
+						browse && group.name === "links"
+							? "chips"
+							: undefined,
+					rows,
+				})
 		}
 		const flat = shown.flatMap((group) =>
 			group.rows.map((row) => row.item),
@@ -496,7 +612,7 @@ export function Launcher() {
 			}
 		}
 		return { shown, flat, best }
-	}, [groups, query])
+	}, [groups, query, phone])
 
 	const active =
 		picked && picked.query === query
@@ -532,10 +648,14 @@ export function Launcher() {
 	// the list at its cap, as it opens with every row there. It snaps as it
 	// opens and on resize; as you type it moves (launcher.css).
 	const typed = useRef(false)
+	const queryRef = useRef("")
+	queryRef.current = query.trim()
 	const sizeList = (animate: boolean) => {
 		const popover = popoverRef.current
 		const list = listRef.current
 		if (!popover || !list || !isShown(popover)) return
+		// A phone's cap is the height it opened at (below): measured anew.
+		if (!animate) list.style.removeProperty("--list-cap")
 		const style = getComputedStyle(list)
 		const cap = Number.parseFloat(style.maxHeight)
 		const pad = Number.parseFloat(style.paddingBottom)
@@ -544,7 +664,11 @@ export function Launcher() {
 		let height =
 			(end ? end.offsetTop + end.offsetHeight : 0) + pad
 		const full = !(height <= cap + 0.5)
-		if (full) {
+		// A phone's menu is cut where the cap falls, mid-row if it must: a
+		// row half in sight (and the fade over it, `data-more`) says there
+		// is more below.
+		if (full && matchMedia(PHONE).matches) height = cap
+		else if (full) {
 			let fit = 0
 			for (const row of list.querySelectorAll<HTMLElement>(
 				".launcher-row",
@@ -560,15 +684,22 @@ export function Launcher() {
 			matchMedia("(prefers-reduced-motion: reduce)").matches
 		if (snap) list.dataset.snap = ""
 		list.style.setProperty("--list-h", `${height}px`)
+		moreBelow(list, height)
 		if (!animate) {
 			// Its top: where it is with the list at its cap (exactly, with
 			// every row there; within a row, from a resize mid-search).
+			// A phone's menu sits on the bar: pinned at the height it opens
+			// with, which a search's longer list then scrolls inside.
+			const sheet =
+				matchMedia(PHONE).matches && !queryRef.current
 			const chrome =
 				popover.offsetHeight - list.offsetHeight
 			popover.style.setProperty(
 				"--launcher-h",
-				`${chrome + (full ? height : cap)}px`,
+				`${chrome + (full || sheet ? height : cap)}px`,
 			)
+			if (sheet)
+				list.style.setProperty("--list-cap", `${height}px`)
 			popover.dataset.pinned = ""
 		}
 		if (snap) {
@@ -879,14 +1010,20 @@ export function Launcher() {
 			aria-label="Launcher"
 			tabIndex={-1}
 			className="launcher"
+			data-phone={phone || undefined}
+			data-query={query.trim() ? "" : undefined}
 			onKeyDown={onKeyDown}
 			onBlur={(event) => {
 				// Tab out of it closes it: focus never sits behind an open
-				// launcher.
+				// launcher. Not onto one of its own buttons in the bar (the
+				// logo, a phone's page name): a tap there focuses it first,
+				// and its click is what closes the launcher (closed here, that
+				// click would open it again).
 				const to = event.relatedTarget
 				if (
-					to instanceof Node &&
-					!event.currentTarget.contains(to)
+					to instanceof Element &&
+					!event.currentTarget.contains(to) &&
+					to.getAttribute("popovertarget") !== LAUNCHER_ID
 				) {
 					close()
 				}
@@ -923,7 +1060,9 @@ export function Launcher() {
 					autoCorrect="off"
 					spellCheck={false}
 					enterKeyHint="go"
-					placeholder="where to?"
+					placeholder={
+						phone ? "Search pages and links" : "where to?"
+					}
 					value={query}
 					onChange={(event) => {
 						scrollToActive.current = true
@@ -932,22 +1071,19 @@ export function Launcher() {
 					}}
 					className="launcher-input"
 				/>
-				{/* A phone's bar has no room for the theme switch, so it is
-				    here, in sight whatever the list is scrolled to. */}
-				<button
-					type="button"
-					className="launcher-theme"
-					onClick={() => act.current.run(toggleTheme)}
-				>
-					{theme === "dark" ? "light" : "dark"}
-					<span className="sr-only"> theme</span>
-				</button>
 			</div>
 
-			<div ref={listRef} className="launcher-list">
+			<div
+				ref={listRef}
+				className="launcher-list"
+				onScroll={(event) => moreBelow(event.currentTarget)}
+			>
 				<LauncherRows
 					shown={rows.shown}
 					activeKey={rows.activeKey}
+					// Under a finger nothing is chosen until a search has a
+					// best match for the keyboard's Go.
+					mark={!touch || query.trim() !== ""}
 					live={live}
 					uid={uid}
 					act={act}
@@ -962,6 +1098,35 @@ export function Launcher() {
 			</div>
 
 			<div className="launcher-foot">
+				{/* A phone's bar has no room for the theme switch, so it is
+				    here, in sight whatever the list is scrolled to: both
+				    themes by name, the one that is on pressed. */}
+				{/* biome-ignore lint/a11y/useSemanticElements: two toggle buttons, not a form's fieldset */}
+				<div
+					className="launcher-theme"
+					role="group"
+					aria-label="Theme"
+				>
+					<span
+						className="launcher-theme-label"
+						aria-hidden
+					>
+						Theme
+					</span>
+					<span className="launcher-theme-seg">
+						{(["light", "dark"] as const).map((to) => (
+							<button
+								key={to}
+								type="button"
+								data-to={to}
+								aria-pressed={theme === to}
+								onClick={() => setTheme(to)}
+							>
+								{to === "light" ? "Light" : "Dark"}
+							</button>
+						))}
+					</span>
+				</div>
 				<p className="launcher-keys" aria-hidden>
 					<kbd>↑↓</kbd> choose <kbd>↵</kbd> open{" "}
 					<kbd>esc</kbd> close
@@ -973,6 +1138,14 @@ export function Launcher() {
 			</div>
 		</div>
 	)
+}
+
+/** A group as the list shows it. */
+type Shown = {
+	name: string
+	title: string
+	layout?: "chips"
+	rows: Row[]
 }
 
 type RowActions = {
@@ -994,12 +1167,15 @@ type RowActions = {
 const LauncherRows = memo(function LauncherRows({
 	shown,
 	activeKey,
+	mark,
 	live,
 	uid,
 	act,
 }: {
-	shown: { name: string; rows: Row[] }[]
+	shown: Shown[]
 	activeKey: string | undefined
+	/** Draw the active row as chosen. */
+	mark: boolean
 	live: boolean
 	uid: string
 	act: { current: RowActions }
@@ -1018,15 +1194,17 @@ const LauncherRows = memo(function LauncherRows({
 					role="group"
 					aria-labelledby={`${uid}-${group.name}`}
 					className="launcher-group"
+					data-group={group.name}
+					data-layout={group.layout}
 				>
 					<p
 						id={`${uid}-${group.name}`}
 						aria-hidden
 						className="launcher-heading"
 					>
-						{group.name}
+						{group.title}
 					</p>
-					{group.rows.map(({ item, on, hits }) => {
+					{group.rows.map(({ item, on, hits, sub }) => {
 						index++
 						const at = index
 						const props = {
@@ -1035,10 +1213,11 @@ const LauncherRows = memo(function LauncherRows({
 							"aria-selected": item.key === activeKey,
 							tabIndex: live ? -1 : undefined,
 							"data-active":
-								live && item.key === activeKey
+								live && mark && item.key === activeKey
 									? ""
 									: undefined,
 							"data-current": item.current ? "" : undefined,
+							"data-sub": sub,
 							// This workspace's windows: hidden without JS
 							// (launcher.css), where nothing would close the
 							// launcher after a same-page jump.
@@ -1064,9 +1243,17 @@ const LauncherRows = memo(function LauncherRows({
 									/>
 								</span>
 								{item.kind === "link" && item.external && (
-									<span className="sr-only">
-										(opens in a new tab)
-									</span>
+									<>
+										<span
+											className="launcher-ext"
+											aria-hidden
+										>
+											↗
+										</span>
+										<span className="sr-only">
+											(opens in a new tab)
+										</span>
+									</>
 								)}
 								{item.current && (
 									<span className="sr-only">

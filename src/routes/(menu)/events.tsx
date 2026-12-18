@@ -3,6 +3,7 @@ import {
 	Link,
 	useRouterState,
 } from "@tanstack/react-router"
+import { CalendarDays } from "lucide-react"
 import {
 	type CSSProperties,
 	type ReactNode,
@@ -19,11 +20,15 @@ import {
 	useWindowState,
 	Workspace,
 } from "#/components/desktop"
+import {
+	DiscordIcon,
+	InstagramIcon,
+} from "#/components/icons"
 import { LoadMore } from "#/components/ui/load-more"
 import { Cursor, Prompt } from "#/components/ui/prompt"
 import { SlabLink } from "#/components/ui/slab"
 import { Window } from "#/components/ui/window"
-import { useEvents } from "#/hooks/useEvents"
+import { preloadEvents, useEvents } from "#/hooks/useEvents"
 import {
 	type HomeEvent,
 	useHomeEvents,
@@ -47,6 +52,10 @@ import {
 	type EventType,
 	splitEvents,
 } from "#/services/events"
+
+// The archive, fetched as this page's code loads: it is there with the page
+// (or a moment after), not seen arriving once the page has drawn.
+if (typeof window !== "undefined") preloadEvents("all")
 
 /** Log rows rendered per scroll step. */
 const PAGE_SIZE = 40
@@ -158,9 +167,9 @@ export const Route = createFileRoute("/(menu)/events")({
 /**
  * The events workspace: two windows, side by side from 64rem (the first a
  * third, the archive the rest, arriving together). The first says what is on
- * next: the path (the page's one h1), the next event (or the weekly hack
- * night when nothing is scheduled), where new events are announced, and this
- * month as `cal` prints it. The second is the archive: every event since the
+ * next: the path (the page's one h1), the events to come (or the weekly hack
+ * night when nothing is scheduled), the three places new events are
+ * announced, the last few held, and this month as `cal` prints it. The second is the archive: every event since the
  * first, a year at a time, searchable. `src/lib/windows.ts` lists the same
  * windows for the launcher.
  */
@@ -230,24 +239,34 @@ const UP_MAX = 3
 type UpPlan = {
 	listed: Array<HomeEvent>
 	rest: number
+	/** The last few that have happened, latest first. */
+	recent: Array<HomeEvent>
 }
 
 function useUpPlan(): UpPlan {
-	const { upcoming } = useHomeEvents()
+	const { upcoming, recent } = useHomeEvents()
 	const listed = upcoming.slice(0, UP_MAX)
-	return { listed, rest: upcoming.length - listed.length }
+	return {
+		listed,
+		rest: upcoming.length - listed.length,
+		recent: recent.slice(0, UP_MAX),
+	}
 }
 
 /**
- * The first window's output, top down in rows (events.css): the README (the
- * path, then what is on next, at display size, then where new events are
- * announced), `cal`, and the prompt coming back. Drawn from the build's
- * snapshot, so it is all in the prerendered page and never waits for a
- * fetch. The last few events are the archive's, beside it.
+ * The first window's output, top down in rows (events.css). It answers what
+ * a visitor to this page came for, in that order: what can I go to (the
+ * events still to come, or, with none scheduled, the weekly hack night as
+ * the thing that is on), how do I hear about the next one (the three places
+ * new events are announced, each a button), what was on last (where the
+ * archive is not beside this window), and this month as `cal` prints it.
+ * Drawn from the build's snapshot, so it is all in the prerendered page and
+ * never waits for a fetch.
  */
 function UpNext({ plan }: { plan: UpPlan }) {
-	const { listed, rest } = plan
+	const { listed, rest, recent } = plan
 	const [next, ...later] = listed
+	const weekly = __HOME_EVENTS__.regular
 	return (
 		<div className="up-out">
 			<h1 className="up-title">
@@ -262,13 +281,15 @@ function UpNext({ plan }: { plan: UpPlan }) {
 			>
 				<h2 id="up-next-h" className="up-h2">
 					<Hashes />
-					Next event
+					Coming up
 				</h2>
 				{next ? (
 					<NextEvent event={next} />
 				) : (
-					<p className="text-muted-foreground">
-						Nothing announced yet.
+					<p className="up-none">
+						Nothing is scheduled right now.
+						{weekly &&
+							" The hack night is the one that runs most weeks:"}
 					</p>
 				)}
 				{later.length > 0 && (
@@ -278,20 +299,30 @@ function UpNext({ plan }: { plan: UpPlan }) {
 						))}
 					</ol>
 				)}
-				<News rest={rest} />
-				<p className="up-archive">
-					{/* A route, not a bare hash: shown by the shell in another
-					    workspace it still leads here. */}
-					<Link
-						to="/events/"
-						hash="archive"
-						className="link-arrow"
-					>
-						Browse {PAST_TOTAL} past events
-					</Link>
-				</p>
+				{rest > 0 && (
+					<p className="up-meta">
+						{rest} more {rest === 1 ? "is" : "are"} on the
+						societies calendar.
+					</p>
+				)}
+				{/* With nothing scheduled the hack night is the answer, so
+				    it stands here, under no heading of its own. */}
+				{!next && <Weekly />}
 			</section>
-			<Weekly />
+			{next && weekly && (
+				<section
+					className="up-sec"
+					aria-labelledby="up-weekly-h"
+				>
+					<h2 id="up-weekly-h" className="up-h2">
+						<Hashes />
+						Every week
+					</h2>
+					<Weekly />
+				</section>
+			)}
+			<Follow />
+			<Recent recent={recent} />
 			<Cal listed={listed} />
 			<UpBack />
 		</div>
@@ -325,30 +356,165 @@ function Day({
 }
 
 /**
- * What happens every week whatever else is on: the hack night, with the day,
- * time and place its recent meetings actually had.
+ * What happens every week whatever else is on: the hack night as a card,
+ * its time in the margin where an event has its day, then the day, the
+ * place its recent meetings actually had, and when it last met (so a
+ * visitor out of term can tell).
  */
 function Weekly() {
 	const regular = __HOME_EVENTS__.regular
 	if (!regular) return null
 	return (
-		<section
-			className="up-sec"
-			aria-labelledby="up-weekly-h"
-		>
-			<h2 id="up-weekly-h" className="up-h2">
-				<Hashes />
-				Every week
-			</h2>
-			<div>
+		<article className="up-next up-card">
+			<Day
+				over={regular.weekday.slice(0, 3).toLowerCase()}
+				big={regular.time}
+				under="weekly"
+			/>
+			<div className="min-w-0">
 				<h3 className="up-name">{regular.title}</h3>
-				<p className="up-meta tabular-nums">
-					{regular.weekday}s at {regular.time}, in term
-				</p>
+				<p>Every {regular.weekday} in term</p>
 				{regular.place && (
 					<p className="up-meta">{regular.place}</p>
 				)}
+				<p className="up-meta tabular-nums">
+					Last held{" "}
+					<time dateTime={regular.last}>
+						{shortDate(regular.last)}
+					</time>
+				</p>
 			</div>
+		</article>
+	)
+}
+
+/** Where new events are announced, and what each is for. */
+const FOLLOW = [
+	{
+		href: DISCORD_URL,
+		name: "Discord",
+		what: "where members talk",
+		Icon: DiscordIcon,
+	},
+	{
+		href: INSTAGRAM_URL,
+		name: "Instagram",
+		what: "posters and announcements",
+		Icon: InstagramIcon,
+	},
+	{
+		href: SOCS_CALENDAR_URL,
+		name: "Societies calendar",
+		what: "every event, to view and join",
+		Icon: CalendarDays,
+	},
+]
+
+/**
+ * How to hear about the next event: the three places one is announced, each
+ * a button a finger can hit, with what it is for.
+ */
+function Follow() {
+	return (
+		<section
+			className="up-sec"
+			aria-labelledby="up-follow-h"
+		>
+			<h2 id="up-follow-h" className="up-h2">
+				<Hashes />
+				Hear about the next one
+			</h2>
+			<ul className="up-follow">
+				{FOLLOW.map(({ href, name, what, Icon }) => (
+					<li key={href}>
+						<a
+							href={href}
+							target="_blank"
+							rel="noopener noreferrer"
+							className="up-chip"
+						>
+							<Icon className="up-chip-icon" aria-hidden />
+							<span className="min-w-0">
+								<span className="up-name block">
+									{name}
+								</span>
+								<span className="up-meta block">
+									{what}
+								</span>
+							</span>
+							<span className="up-chip-out" aria-hidden>
+								↗
+							</span>
+							<span className="sr-only">
+								{" "}
+								(opens in a new tab)
+							</span>
+						</a>
+					</li>
+				))}
+			</ul>
+		</section>
+	)
+}
+
+/**
+ * What was on last: the latest few, each opening its line in the archive,
+ * and the way to the rest. Only where the archive is not beside this window
+ * (events.css), where its top rows are these.
+ */
+function Recent({ recent }: { recent: Array<HomeEvent> }) {
+	if (recent.length === 0) return null
+	return (
+		<section
+			className="up-sec up-recent"
+			aria-labelledby="up-recent-h"
+		>
+			<h2 id="up-recent-h" className="up-h2">
+				<Hashes />
+				Last time
+			</h2>
+			<ol className="up-later">
+				{recent.map((event) => {
+					const start = dateParts(event.start)
+					const place = shortLocation(event.location)
+					return (
+						<li key={event.id} className="up-later-row">
+							<time
+								dateTime={event.start}
+								className="up-day-label tabular-nums"
+							>
+								{start.weekday.toLowerCase()} {start.day}{" "}
+								{start.month.toLowerCase()}
+							</time>
+							<ArchiveLink
+								id={event.id}
+								year={Number(start.year)}
+								className="up-later-link"
+							>
+								<span className="up-name">
+									{event.title}
+								</span>
+								{place && (
+									<span className="up-meta block">
+										{place}
+									</span>
+								)}
+							</ArchiveLink>
+						</li>
+					)
+				})}
+			</ol>
+			<p className="up-archive">
+				{/* A route, not a bare hash: shown by the shell in another
+				    workspace it still leads here. */}
+				<Link
+					to="/events/"
+					hash="archive"
+					className="link-arrow"
+				>
+					Browse all {PAST_TOTAL} past events
+				</Link>
+			</p>
 		</section>
 	)
 }
@@ -451,41 +617,6 @@ function LaterEvent({ event }: { event: HomeEvent }) {
 				</span>
 			</a>
 		</li>
-	)
-}
-
-/**
- * Where new events are announced first: one sentence, after a note when more
- * are scheduled than the window lists.
- */
-function News({ rest }: { rest: number }) {
-	const out = {
-		target: "_blank",
-		rel: "noopener noreferrer",
-		className: "link",
-	}
-	return (
-		<p className="up-news">
-			{rest > 0 && (
-				<>
-					{rest} more {rest === 1 ? "is" : "are"} on the
-					societies calendar.{" "}
-				</>
-			)}
-			New events go up first on{" "}
-			<a href={DISCORD_URL} {...out}>
-				Discord
-			</a>
-			,{" "}
-			<a href={INSTAGRAM_URL} {...out}>
-				Instagram
-			</a>{" "}
-			and{" "}
-			<a href={SOCS_CALENDAR_URL} {...out}>
-				the societies calendar
-			</a>
-			.
-		</p>
 	)
 }
 

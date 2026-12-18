@@ -257,6 +257,15 @@ body {
 		var(--background) calc(85% - var(--thin)),
 		transparent
 	);
+	/* A window's glass is 5 points thinner than the bar's: 80% by night,
+	   75% by day (and 70% and 69% on a window that is not the active one:
+	   --glass-off). */
+	--window-tint: calc(80% - var(--thin));
+	--window-glass: color-mix(
+		in oklch,
+		var(--background) var(--window-tint),
+		transparent
+	);
 }
 /* A browser with no backdrop blur: the glass nearly solid, so the sharp
    wallpaper never sits under text. */
@@ -278,7 +287,7 @@ body {
 	color-scheme: light;
 	--thin: 5%;
 	/* An inactive window's glass. */
-	--glass-off: 74%;
+	--glass-off: 69%;
 	/* Text on a filled accent block, in both themes: gray 950 (6.7:1; the
 	   page's near-white is 2.9:1 on #149edb). */
 	--on-accent: oklch(0.13 0.028 261.692);
@@ -300,7 +309,7 @@ body {
 	color-scheme: dark;
 	--thin: 0%;
 	--field-line: color-mix(in oklch, var(--foreground) 40%, transparent);
-	--glass-off: 75%;
+	--glass-off: 70%;
 	--fill: color-mix(in oklch, var(--muted) 55%, transparent);
 	--fill-line: var(--border);
 	--shadow: rgb(0 0 0 / 0.6);
@@ -357,7 +366,7 @@ body {
 		position: relative;
 		border: 2px solid var(--border);
 		border-radius: var(--radius-lg);
-		background: var(--glass);
+		background: var(--window-glass);
 		-webkit-backdrop-filter: blur(var(--blur));
 		backdrop-filter: blur(var(--blur));
 		box-shadow: 0 0.75rem 2rem -0.75rem var(--shadow);

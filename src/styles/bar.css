@@ -8,8 +8,8 @@
  * window: it never takes the focus border.
  *
  *   desktop  [logo Home Events Account Committee Contact][taskbar ..........][time Join]
- *   phones   one island at the bottom: [logo  ‹ about.md ›  Join]
- *                                                 • ━ • •
+ *   phones   one island at the bottom: [logo Menu   ‹   Events    ›]
+ *                                                     upcoming 1/2
  *
  * One radius, one gap, one border width, one accent, as the windows below.
  * Inside an island everything is 2rem tall, 0.25rem in from its edge, with
@@ -161,7 +161,8 @@ a.ws-pill:focus-visible,
 	padding: 0;
 	cursor: pointer;
 }
-.bar-menu {
+.bar-menu,
+.task-page {
 	display: none;
 }
 .bar-logo .compsoc-logo {
@@ -692,15 +693,16 @@ a.ws-pill:focus-visible,
 
 /*
  * Phones: one island, at the bottom, where the thumb is: the logo with the
- * word "menu" (the launcher: the workspaces live in there), a pager for this
- * workspace's windows (its title opens the menu too), Join. Every target is
- * at least 2.75rem square.
+ * word Menu (the launcher: the pages live in there; Close while it is open),
+ * where you are (the page's name over the section on screen, between
+ * previous and next; it opens the menu too), Join. Every target is at least
+ * 2.75rem square.
  */
 @media (width < 48rem) {
 	.bar {
 		top: auto;
 		bottom: calc(var(--bar-inset) + env(safe-area-inset-bottom, 0px));
-		grid-template-columns: auto minmax(0, 1fr) auto;
+		grid-template-columns: auto minmax(0, 1fr);
 		/* The controls (2.75rem, a finger's) are taller than the island's
 		   content box: the row is centred on it, so they reach into the
 		   padding evenly and sit on the island's middle line. */
@@ -736,9 +738,17 @@ a.ws-pill:focus-visible,
 		width: 1.5rem;
 		height: 1.5rem;
 	}
+	/* Menu, or Close while the menu is open: one cell wide enough for
+	   either, so nothing beside it moves. */
 	.bar-menu {
-		display: inline;
-		font-weight: 500;
+		display: inline-block;
+		min-width: 5ch;
+		font-weight: 600;
+		text-align: start;
+	}
+	.bar-logo[aria-expanded="true"] [data-when="closed"],
+	.bar-logo:not([aria-expanded="true"]) [data-when="open"] {
+		display: none;
 	}
 	.bar-tasks {
 		grid-column: 2;
@@ -766,8 +776,8 @@ a.ws-pill:focus-visible,
 		display: none;
 	}
 	/*
-	 * The pager: the focused window's title over a dot per window (the
-	 * focused one the accent pill, open ones lit), between previous and next,
+	 * The pager: the page's name, and under it the section on screen and its
+	 * place among the page's (`upcoming 1/2`), between previous and next,
 	 * each a 2.75rem target. Without JS the row of dots stays instead (each
 	 * 2.75rem; it scrolls when they don't fit), as nothing would move the
 	 * pager.
@@ -798,6 +808,10 @@ a.ws-pill:focus-visible,
 		-webkit-tap-highlight-color: transparent;
 		transition: background-color 300ms cubic-bezier(0.25, 0.1, 0.25, 1);
 	}
+	/* A step that goes somewhere is a button to the eye too. */
+	a.task-step {
+		background-color: var(--fill);
+	}
 	a.task-step:active {
 		background-color: var(--bar-press);
 		transition-duration: 0ms;
@@ -819,11 +833,9 @@ a.ws-pill:focus-visible,
 			display: none;
 		}
 	}
-	/* The title and its dots: a button that opens the menu. The title alone
-	   is in the middle of the island; the dots sit at its bottom edge, as
-	   the taskbar's marker does on larger screens, so they never push it up. */
+	/* Where you are: a button that opens the menu. Two lines, the page and
+	   (quieter, a step down) the section, on the island's middle line. */
 	.task-now {
-		position: relative;
 		display: flex;
 		flex-direction: column;
 		align-items: center;
@@ -852,58 +864,62 @@ a.ws-pill:focus-visible,
 		outline: 2px solid var(--border-accent);
 		outline-offset: -2px;
 	}
-	/* Where you are, at the bar's own size (the window list's 12px is
-	   for a list; this is the one name on the phone's bar). */
-	.task-now-title {
+	/* The page, at the bar's own size (the window list's 12px is for a
+	   list; this is the one name on the phone's bar). */
+	.task-page {
+		display: block;
 		max-width: 100%;
 		overflow: hidden;
-		color: var(--foreground);
+		color: var(--foreground-light);
 		font-size: 0.875rem;
-		font-weight: 600;
+		font-weight: 700;
+		line-height: 1.125rem;
 		text-overflow: ellipsis;
 		white-space: nowrap;
 	}
-	.task-dots {
-		position: absolute;
-		bottom: 0;
-		left: 50%;
+	.task-now-title {
 		display: flex;
-		align-items: center;
-		gap: 0.25rem;
-		translate: -50% 0;
-		& > span {
-			width: 0.3125rem;
-			height: 0.3125rem;
-			border-radius: 999px;
-			background: color-mix(in oklch, var(--muted-foreground) 40%, transparent);
-			transition:
-				width var(--strip-ms, 450ms) var(--ease-strip, ease),
-				background-color var(--strip-ms, 450ms) var(--ease-strip, ease);
-		}
-		& > [data-state="open"] {
-			background: var(--muted-foreground);
-		}
-		& > [data-current] {
-			width: 0.875rem;
-			background: var(--accent);
-		}
-	} /* One window: no dots to count. */
-	.task-pager[data-single] .task-dots {
-		display: none;
+		gap: 1ch;
+		justify-content: center;
+		max-width: 100%;
+		color: var(--muted-foreground);
+		font-size: 0.75rem;
+		line-height: 1rem;
+		white-space: nowrap;
+	}
+	.task-now-name {
+		min-width: 0;
+		overflow: hidden;
+		text-overflow: ellipsis;
+	}
+	.task-now-count {
+		flex: none;
+		color: var(--foreground);
+		font-variant-numeric: tabular-nums;
+		font-weight: 600;
 	}
 
 	.task-cwd {
-		padding: 0;
+		display: none;
 	}
+
 	/* No room for the theme's word beside the window's name: on a phone the
 	   switch is in the menu (the launcher's `theme` command). */
 	.bar-theme {
 		display: none;
 	}
-	.bar-join {
-		grid-column: 3;
-		height: 2.75rem;
-		padding-inline: 2ch;
+	/* Join is the menu's first link there (and the home page's button): on
+	   a phone the bar's width is for where you are. */
+	.bar .bar-join {
+		display: none;
+	}
+	/* While a field is being typed in (src/lib/keyboard.ts) the bar steps
+	   aside for it; the launcher, in the top layer, stays. */
+	html[data-typing] .bar {
+		visibility: hidden;
+	}
+	html[data-typing] .bar .launcher {
+		visibility: visible;
 	}
 	@media (prefers-reduced-motion: no-preference) {
 		.bar[data-boot] {
@@ -926,8 +942,7 @@ a.ws-pill:focus-visible,
 @media (prefers-reduced-motion: reduce) {
 	.bar .bar-tasks,
 	.bar .task-mark,
-	.bar .task::after,
-	.bar .task-dots > span {
+	.bar .task::after {
 		transition: none;
 	}
 }

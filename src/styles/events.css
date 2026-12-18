@@ -118,16 +118,85 @@
 	outline-offset: 2px;
 }
 
-/* Where new events go up first: one sentence. */
-.up-news {
+/* Nothing scheduled: said once, as prose, leading into the hack night. */
+.up-none {
 	max-width: 60ch;
 	color: var(--prose);
 	text-wrap: pretty;
 }
+/* A card: one thing to go to (the hack night), framed as an object on the
+   window, the accent on its leading edge. */
+.up-card {
+	padding: calc(var(--lh-body) / 2) 0.875rem;
+	border: 2px solid var(--fill-line);
+	border-left-color: var(--accent);
+	border-radius: var(--radius-sm);
+	background: var(--field-fill);
+}
+/* A narrow window (a phone): the time on a line of its own over the rest,
+   so the text under it has the card's whole width. */
+@container (width < 24rem) {
+	.up-card {
+		grid-template-columns: minmax(0, 1fr);
+		row-gap: calc(var(--lh-body) / 4);
+	}
+	.up-card .up-day {
+		flex-direction: row;
+		align-items: baseline;
+		gap: 1.5ch;
+	}
+}
+/*
+ * Where new events are announced: a button each, the full width of the
+ * window, at least 3rem tall: its mark, its name over what it is for, and
+ * the arrow of a link that leaves the site.
+ */
+.up-follow {
+	display: grid;
+	gap: 0.5rem;
+	list-style: none;
+}
+.up-chip {
+	display: flex;
+	align-items: center;
+	gap: 0.875rem;
+	min-height: 3rem;
+	padding: 0.375rem 0.875rem;
+	border: 2px solid var(--fill-line);
+	border-radius: var(--radius-sm);
+	outline: none;
+	transition:
+		border-color 300ms cubic-bezier(0.25, 0.1, 0.25, 1),
+		background-color 300ms cubic-bezier(0.25, 0.1, 0.25, 1);
+}
+.up-chip-icon {
+	flex: none;
+	width: 1.25rem;
+	height: 1.25rem;
+	color: var(--accent);
+}
+.up-chip-out {
+	flex: none;
+	margin-inline-start: auto;
+	color: var(--muted-foreground);
+}
+@media (hover: hover) {
+	.up-chip:hover {
+		border-color: var(--foreground);
+		background: var(--field-fill);
+	}
+}
+.up-chip:active {
+	background: var(--fill);
+}
+.up-chip:focus-visible {
+	border-color: var(--border-accent);
+}
 /* Where the archive is not beside this window (it is one step along the
-   strip): a way to it, in the window that comes first. */
+   strip): the last few events and a way to the rest, in the window that
+   comes first. Beside it, the archive's top rows are those. */
 @media (width >= 64rem) {
-	.up-archive {
+	.up-recent {
 		display: none;
 	}
 }

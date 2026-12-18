@@ -50,8 +50,9 @@ const ENTRANCE_MS = 700
  * workspaces, every page by name, the one you're on the filled pill; in the
  * middle, filling the line, the windows of this workspace, a taskbar; right,
  * the theme switch, the time in Galway and Join. On phones it is one island
- * at the bottom, by the thumb: the logo, a pager for this workspace's
- * windows and Join (the theme switch is in the launcher there).
+ * at the bottom, by the thumb: the logo with the word Menu (Close while the
+ * menu is open) and the page's name over the section on screen, between
+ * previous and next (Join and the theme switch are in the menu there).
  *
  * The bar is a layer, not a window: it never takes the focus border. Its
  * space is reserved for the workspace by `--bar-top` / `--bar-bottom`
@@ -139,9 +140,11 @@ export function NavigationMenuComponent(_props: {
 					className="bar-logo"
 				>
 					<CompSocLogo />
-					{/* Phones: the pages live in here, so it says so. */}
+					{/* Phones: the pages live in here, so it says so, and says
+					    what a second tap does. */}
 					<span className="bar-menu" aria-hidden>
-						menu
+						<span data-when="closed">Menu</span>
+						<span data-when="open">Close</span>
 					</span>
 				</button>
 				<Workspaces path={path} />
@@ -240,9 +243,11 @@ type Shown = {
  * filled once it has, and the focused one the elongated accent pill, with
  * the focused window's title after the dots (cut short with an ellipsis if
  * it must be); a lone window keeps its title, cut short the same way. On
- * phones it is a pager instead: the focused window's title over a row of
- * small dots (a tap opens the menu), between previous and next (each a full
- * 2.75rem target). A workspace with no windows (yet) shows its directory.
+ * phones it is a pager instead: the page's name over the focused window's
+ * title and its place (`upcoming 1/2`; a tap opens the menu), between
+ * previous and next (each a full 2.75rem target); a page of one window is
+ * its name alone. A workspace with no windows (yet) shows its directory (on
+ * phones, its name).
  */
 function Taskbar({ path }: { path: string }) {
 	// Before the engine runs (the prerendered page, hydration) the desktop
@@ -605,10 +610,14 @@ function TaskBody({
 		"aria-hidden": live ? undefined : true,
 		inert: !live,
 	}
+	// The page's name, for the phones' bar (the pills say it elsewhere).
+	const page =
+		WORKSPACES.find((ws) => ws.link === path)?.text ?? "404"
 	if (list.length === 0) {
 		return (
 			<div {...common}>
 				<span className="task-cwd">{promptCwd(path)}</span>
+				<span className="task-page">{page}</span>
 			</div>
 		)
 	}
@@ -710,30 +719,33 @@ function TaskBody({
 					data-single={list.length === 1 || undefined}
 				>
 					{step("prev")}
-					{/* The title opens the menu too: on a phone it is what
-					    the thumb finds first. */}
+					{/* Where you are: the page, and under it the section on
+					    screen and its place among the page's. It opens the menu
+					    too: on a phone it is what the thumb finds first. */}
 					<button
 						type="button"
 						popoverTarget={LAUNCHER_ID}
 						className="task-now"
 					>
-						<span className="task-now-title">
-							{now.title}
-						</span>
-						<span className="task-dots" aria-hidden>
-							{list.map((win, i) => (
+						<span className="task-page">{page}</span>
+						{list.length > 1 && (
+							<span className="task-now-title">
+								<span className="sr-only">, </span>
+								<span className="task-now-name">
+									{now.title}
+								</span>
 								<span
-									key={win.id}
-									data-state={
-										win.spawned ? "open" : "pending"
-									}
-									data-current={i === at || undefined}
-								/>
-							))}
-						</span>
-						<span className="sr-only">
-							{`, window ${at + 1} of ${list.length}. Open the menu`}
-						</span>
+									className="task-now-count"
+									aria-hidden
+								>
+									{`${at + 1}/${list.length}`}
+								</span>
+								<span className="sr-only">
+									{`, section ${at + 1} of ${list.length}`}
+								</span>
+							</span>
+						)}
+						<span className="sr-only">. Open the menu</span>
 					</button>
 					{step("next")}
 				</div>

@@ -59,6 +59,11 @@
 		inset: var(--bar-top, 4rem) 0 var(--bar-bottom, 0px);
 		overflow: clip;
 	}
+	/* A phone's keyboard is up (src/lib/keyboard.ts): the workspace ends at
+	   its top edge, the bar's room given to what is being typed in. */
+	html[data-typing] .workspace {
+		bottom: var(--kb, 0px);
+	}
 	.workspace > main {
 		position: absolute;
 		inset: 0;
@@ -129,10 +134,17 @@
 			--col: 1;
 		}
 	}
-	/* Phones: one column at a time, a swipe apart. */
+	/* Phones: one column at a time, a swipe apart. Where there is more than
+	   one, each stops a little short of the screen (--peek), so the edge of
+	   the next window is always in sight on the right (on the last one, the
+	   previous on the left): the page plainly goes on sideways. */
 	@media (width < 48rem) {
 		.column[data-width] {
 			--col: 1;
+		}
+		.strip:has(> .column + .column) > .column {
+			--peek: calc(var(--gap) + 1rem);
+			width: calc(100cqw - var(--peek));
 		}
 	}
 	/* Under a finger the strip is dragged like any page and comes to rest on
@@ -214,6 +226,14 @@
 		visibility: visible;
 		animation: desktop-held 1ms 6s backwards;
 	}
+	/* Under a finger a pending window is in the strip from the start (above)
+	   and its edge is on screen beside the first (--peek): it is there from
+	   the first paint, never held back for the script and seen arriving. */
+	@media (width < 48rem), (pointer: coarse) {
+		html:not([data-desktop]) .strip-window[data-enter="armed"] {
+			animation: none;
+		}
+	}
 	/* Before the engine runs the strip cannot be scrolled (a restored scroll
 	   position would show only pending windows), unless the address names
 	   something in it: then the browser brings it into view, as below. */
@@ -277,8 +297,8 @@
 	 * (the engine's activeOf; data-focused). It is drawn whole, with the
 	 * accent border; every other window is at 0.8, all of it, as Hyprland's
 	 * inactive_opacity draws a window over a blurred wallpaper: its glass
-	 * thins (--tint: 85% of the background to 75% by night, 75% to 65% by
-	 * day: --thin, --glass-off), its border and everything in it are at
+	 * thins (--tint: 80% of the background to 70% by night, 75% to 69% by
+	 * day: --window-tint, --glass-off), its border and everything in it are at
 	 * 0.8, and the blur
 	 * under them stays whole: a window faded as one layer would let the
 	 * sharp wallpaper through. It changes with the border, 300ms, under reduced motion too (a
@@ -288,7 +308,7 @@
 	 */
 	@media screen and (scripting: enabled) {
 		.strip-window {
-			--tint: calc(85% - var(--thin));
+			--tint: var(--window-tint);
 			background: color-mix(
 				in oklch,
 				var(--background) var(--tint),
@@ -307,7 +327,7 @@
 		}
 		@media (pointer: coarse) {
 			.column:has(.strip-window[data-focused]) .strip-window {
-				--tint: calc(85% - var(--thin));
+				--tint: var(--window-tint);
 				border-color: var(--border);
 			}
 			.column:has(.strip-window[data-focused]) .strip-window[data-focused] {
@@ -592,14 +612,14 @@
 	}
 }
 
-/* How much of the background colour a window's glass is: 85% (the --glass
-   of styles.css), 75% on a window that is not the active one, and 25
-   points less of either in the light theme (--thin: 60% and 50%).
-   Registered, so it fades with the border. */
+/* How much of the background colour a window's glass is: 80% by night and
+   75% by day (--window-tint, styles.css), 70% and 69% on a window that is
+   not the active one (--glass-off). Registered, so it fades with the
+   border. */
 @property --tint {
 	syntax: "<percentage>";
 	inherits: false;
-	initial-value: 85%;
+	initial-value: 80%;
 }
 
 /*

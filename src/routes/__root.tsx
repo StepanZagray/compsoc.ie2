@@ -30,6 +30,7 @@ import {
 } from "#/components/desktop/desktop"
 import { NotFound } from "#/components/NotFound"
 import { NavigationMenuComponent } from "#/components/ui/navigation-menu"
+import { watchKeyboard } from "#/lib/keyboard"
 import {
 	canonicalUrl,
 	DEFAULT_DESCRIPTION,
@@ -52,7 +53,11 @@ export const Route = createRootRoute({
 				},
 				{
 					name: "viewport",
-					content: "width=device-width, initial-scale=1.0",
+					// A phone's keyboard resizes the page (Android; iOS lays it
+					// over the page: src/lib/keyboard.ts), so a field being
+					// typed in is never under it.
+					content:
+						"width=device-width, initial-scale=1.0, interactive-widget=resizes-content",
 				},
 				// The browser chrome around the page matches the bar (--background):
 				// dark here, for a page without JS; the theme's own from the head
@@ -248,6 +253,9 @@ function RootDocument({
 		)
 		return () => window.clearTimeout(timer)
 	}, [workspace])
+
+	// A phone's keyboard: the bar steps aside and the field stays in sight.
+	useEffect(() => watchKeyboard(), [])
 
 	// The desktop scrolls to what a hash names itself (it is inside a window,
 	// in the strip), so the router's own hash scrolling is off.
